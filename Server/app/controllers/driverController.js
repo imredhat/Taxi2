@@ -505,6 +505,154 @@ exports.deleteDriverDocument = async (req, res) => {
   } catch (err) { console.error('Delete document error:', err); res.status(500).json({ error: 'Server error' }); }
 };
 
+// ─── DRIVER ACTIVE RIDE MAP DATA ───────────────────────────
+exports.getDriverActiveRideMap = async (req, res) => {
+  try {
+    const { driver_id } = req.params;
+    // Get active ride with route polyline
+    const rideQuery = `
+      SELECT r.id, r.status, r.pickup_address, r.dropoff_address,
+             COALESCE(r.route_polyline,q.route_polyline) AS route_polyline, r.distance_km, r.duration_minutes,
+             ST_Y(r.pickup_location::geometry) AS pickup_lat,
+             ST_X(r.pickup_location::geometry) AS pickup_lng,
+             ST_Y(r.dropoff_location::geometry) AS dropoff_lat,
+             ST_X(r.dropoff_location::geometry) AS dropoff_lng,
+             q.scheduled_at, q.booking_details
+      FROM rides r
+      LEFT JOIN ride_requests q ON q.id = r.request_id
+      WHERE r.driver_id = $1
+        AND r.status IN ('accepted', 'arriving', 'arrived', 'in_progress')
+      ORDER BY r.created_at DESC
+      LIMIT 1
+    `;
+    const rideResult = await pool.query(rideQuery, [driver_id]);
+    if (!rideResult.rowCount) {
+      return res.status(404).json({ error: 'سفر فعال یافت نشد' });
+    }
+    const ride = rideResult.rows[0];
+
+    // Get driver current location
+    const locQuery = `
+      SELECT ST_X(location::geometry) AS lng, ST_Y(location::geometry) AS lat,
+             heading, speed, updated_at
+      FROM driver_locations
+      WHERE driver_id = $1
+    `;
+    const locResult = await pool.query(locQuery, [driver_id]);
+    const driverLocation = await require('../services/driverLocationBuffer').latest(driver_id) || locResult.rows[0] || null;
+
+    // Get stops if any
+    const stopsQuery = `
+      SELECT stop_order, address,
+             ST_Y(location::geometry) AS lat, ST_X(location::geometry) AS lng,
+             arrival_time, departure_time
+      FROM ride_stops
+      WHERE ride_id = $1
+      ORDER BY stop_order
+    `;
+    const stopsResult = await pool.query(stopsQuery, [ride.id]);
+
+    res.json({
+      ride,
+      driverLocation,
+      stops: stopsResult.rows
+    });
+  } catch (err) { console.error('Get driver active ride map error:', err); res.status(500).json({ error: 'Server error' }); }
+};
+
+// ─── DRIVERS WITH ACTIVE RIDES ─────────────────────────────
+exports.getDriversWithActiveRides = async (req, res) => {
+  try {
+    const { page = 1, limit = 20 } = req.query;
+    const offset = (page - 1) * limit;
+
+    const query = `
+      SELECT DISTINCT ON (dp.id)
+        dp.id, dp.status, dp.rating,
+        u.first_name, u.last_name, u.phone,
+        r.id AS ride_id, r.status AS ride_status, r.pickup_address, r.dropoff_address,
+        r.distance_km, r.duration_minutes, r.fare, r.started_at, r.created_at AS ride_created_at,
+        v.license_plate, v.car_class,
+        cm.name_fa AS model_name, cb.name_fa AS brand_name
+      FROM driver_profiles dp
+      LEFT JOIN users u ON dp.user_id = u.id
+      LEFT JOIN rides r ON r.driver_id = dp.id
+        AND r.status IN ('accepted', 'arriving', 'arrived', 'in_progress')
+      LEFT JOIN vehicles v ON v.id = r.vehicle_id
+      LEFT JOIN car_models cm ON v.model_id = cm.id
+      LEFT JOIN car_brands cb ON cm.brand_id = cb.id
+      WHERE dp.status != 'deleted'
+      ORDER BY dp.id, r.created_at DESC
+    `;
+    const countQuery = `
+      SELECT COUNT(DISTINCT dp.id)
+      FROM driver_profiles dp
+      LEFT JOIN rides r ON r.driver_id = dp.id
+        AND r.status IN ('accepted', 'arriving', 'arrived', 'in_progress')
+      WHERE dp.status != 'deleted'
+    `;
+
+    const [result, countResult] = await Promise.all([
+      pool.query(query + ` LIMIT $1 OFFSET $2`, [limit, offset]),
+      pool.query(countQuery)
+    ]);
+
+    res.json({
+      drivers: result.rows,
+      total: parseInt(countResult.rows[0].count),
+      page: parseInt(page),
+      limit: parseInt(limit)
+    });
+  } catch (err) { console.error('Get drivers with active rides error:', err); res.status(500).json({ error: 'Server error' }); }
+};
+
+// ─── VERIFY ALL DOCUMENTS FOR A DRIVER ─────────────────────
+exports.verifyAllDriverDocuments = async (req, res) => {
+  try {
+    const { driver_id } = req.params;
+    const { is_verified } = req.body;
+
+    if (driver_id === undefined) return res.status(400).json({ error: 'driver_id is required' });
+    if (is_verified === undefined) return res.status(400).json({ error: 'is_verified is required' });
+
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+
+      // Check if driver exists
+      const driverCheck = await client.query('SELECT id FROM driver_profiles WHERE id = $1', [driver_id]);
+      if (!driverCheck.rowCount) {
+        await client.query('ROLLBACK');
+        return res.status(404).json({ error: 'Driver not found' });
+      }
+
+      // Update all documents for this driver
+      const result = await client.query(
+        `UPDATE driver_documents
+         SET is_verified = $1,
+             verified_at = CASE WHEN $1 = true THEN NOW() ELSE NULL END,
+             rejection_reason = CASE WHEN $1 = true THEN NULL ELSE rejection_reason END
+         WHERE driver_id = $2
+         RETURNING id, document_type, is_verified, verified_at`,
+        [is_verified, driver_id]
+      );
+
+      await client.query('COMMIT');
+
+      res.json({
+        message: `تمام مدارک ${is_verified ? 'تأیید' : 'رد'} شدند`,
+        updated_count: result.rowCount,
+        documents: result.rows
+      });
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    } finally {
+      client.release();
+    }
+  } catch (err) { console.error('Verify all documents error:', err); res.status(500).json({ error: 'Server error' }); }
+};
+
 // ─── DRIVER LOCATIONS (موقعیت رانندگان) ──────────────────
 exports.getDriverLocations = async (req, res) => {
   try {
@@ -567,8 +715,10 @@ exports.getVehicles = async (req, res) => {
     let query = `
       SELECT v.id, v.color, v.color_fa, v.license_plate, v.year, v.car_class,
              v.is_active, v.approval_pending, v.insurance_expiry, v.inspection_expiry, v.created_at,
+             v.model_id, v.fuel_type, v.vin, v.owner_name, v.plate_letter,
              u.first_name, u.last_name, u.phone,
              cm.name AS model_name, cm.name_fa AS model_name_fa,
+             cm.brand_id,
              cb.name AS brand_name, cb.name_fa AS brand_name_fa
       FROM vehicles v
       LEFT JOIN driver_profiles dp ON v.driver_id = dp.id
@@ -744,11 +894,11 @@ exports.createDriverSchedule = async (req, res) => {
 // ─── CREATE VEHICLE ──────────────────────────────────────
 exports.createVehicle = async (req, res) => {
   try {
-    const { driver_id, model_id, license_plate, color, year, car_class } = req.body;
+    const { driver_id, model_id, license_plate, color, color_fa, year, car_class, fuel_type, vin, owner_name, plate_letter, insurance_expiry, inspection_expiry } = req.body;
     if (!driver_id || !license_plate) return res.status(400).json({ error: 'driver_id and license_plate required' });
     const result = await pool.query(
-      `INSERT INTO vehicles (driver_id, model_id, license_plate, color, year, car_class) VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
-      [driver_id, model_id || null, license_plate, color || null, year || null, car_class || 'eco_intercity']
+      `INSERT INTO vehicles (driver_id, model_id, license_plate, color, color_fa, year, car_class, fuel_type, vin, owner_name, plate_letter, insurance_expiry, inspection_expiry) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING *`,
+      [driver_id, model_id || null, license_plate, color || null, color_fa || null, year || null, car_class || 'eco_intercity', fuel_type || null, vin || null, owner_name || null, plate_letter || null, insurance_expiry || null, inspection_expiry || null]
     );
     res.status(201).json(result.rows[0]);
   } catch (err) {
@@ -761,11 +911,11 @@ exports.createVehicle = async (req, res) => {
 exports.updateVehicle = async (req, res) => {
   try {
     const { id } = req.params;
-    const { driver_id, model_id, license_plate, color, year, car_class, is_active, insurance_expiry, inspection_expiry } = req.body;
+    const { driver_id, model_id, license_plate, color, color_fa, year, car_class, is_active, insurance_expiry, inspection_expiry, fuel_type, vin, owner_name, plate_letter } = req.body;
     if (!driver_id || !license_plate) return res.status(400).json({ error: 'driver_id and license_plate required' });
     const result = await pool.query(
-      `UPDATE vehicles SET driver_id = $1, model_id = $2, license_plate = $3, color = $4, year = $5, car_class = $6, is_active = $7 AND NOT approval_pending, insurance_expiry = $8, inspection_expiry = $9, updated_at = NOW() WHERE id = $10 RETURNING *`,
-      [driver_id, model_id || null, license_plate, color || null, year || null, car_class || 'eco_intercity', is_active !== undefined ? is_active : true, insurance_expiry || null, inspection_expiry || null, id]
+      `UPDATE vehicles SET driver_id = $1, model_id = $2, license_plate = $3, color = $4, color_fa = $5, year = $6, car_class = $7, is_active = $8 AND NOT approval_pending, insurance_expiry = $9, inspection_expiry = $10, fuel_type = $11, vin = $12, owner_name = $13, plate_letter = $14, updated_at = NOW() WHERE id = $15 RETURNING *`,
+      [driver_id, model_id || null, license_plate, color || null, color_fa || null, year || null, car_class || 'eco_intercity', is_active !== undefined ? is_active : true, insurance_expiry || null, inspection_expiry || null, fuel_type || null, vin || null, owner_name || null, plate_letter || null, id]
     );
     if (!result.rowCount) return res.status(404).json({ error: 'Vehicle not found' });
     res.json(result.rows[0]);

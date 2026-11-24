@@ -33,6 +33,17 @@ test('driver progress persists ordered arrivals, including concurrent retries an
   ride=(await pool.query(`INSERT INTO rides(request_id,passenger_id,driver_id,vehicle_id,car_class,pickup_location,dropoff_location)
    SELECT id,passenger_id,$2,$3,car_class,pickup_location,dropoff_location FROM ride_requests WHERE id=$1 RETURNING id`,[request,profiles[0],vehicle])).rows[0].id;
   const base=process.env.DISPATCH_TEST_API_URL||'http://127.0.0.1:3001';
+  const liveSocket=require('socket.io-client').io(base,{path:'/dispatch/socket.io',transports:['websocket'],reconnection:false,
+   auth:{token:jwt.sign({userId:driver,role:'driver'},process.env.JWT_SECRET||'pooyesh_taxi_jwt_secret_2026',{expiresIn:'2m'})},
+  });
+  try{
+   await new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>reject(new Error('Location socket connection timed out')),8000);
+    liveSocket.once('connect',()=>{clearTimeout(timer);resolve();});
+    liveSocket.once('connect_error',error=>{clearTimeout(timer);reject(error);});
+   });
+   assert.equal(await liveSocket.timeout(4000).emitWithAck('driver:location',{lat:33.4,lng:48.3}),true);
+  }finally{liveSocket.disconnect();}
   const fs=require('node:fs/promises');
   const filename=`test-selfie-${tag}.jpg`;
   selfieFile=require('node:path').join(__dirname,'../uploads',filename);
@@ -79,6 +90,14 @@ test('driver progress persists ordered arrivals, including concurrent retries an
   assert.equal((await vehicleAction('/api','approve','PATCH',driver,'driver')).status,403);
   assert.equal((await vehicleAction('/api','approve','PATCH',admin,'admin')).status,200);
   assert.equal((await vehicleAction('/api/driver','active','PUT',driver,'driver')).status,200);
+  const offers=await fetch(`${base}/api/driver/offers?lat=33.4&lng=48.3`,{
+   headers:{Authorization:`Bearer ${jwt.sign({userId:driver,role:'driver'},process.env.JWT_SECRET||'pooyesh_taxi_jwt_secret_2026')}`},
+   signal:AbortSignal.timeout(5000),
+  });
+  assert.equal(offers.status,200);
+  const unavailableOffers=await offers.json();
+  assert.equal(unavailableOffers.blocked,true);
+  assert.deepEqual(unavailableOffers.items,[]);
   const {rows:uploads}=await pool.query('SELECT id,file_url,document_type FROM driver_documents WHERE vehicle_id=$1',[added]);
   uploadedFiles.push(...uploads.map(doc=>doc.file_url.slice('vehicle-document:'.length)));
   assert.equal(uploads.length,2);

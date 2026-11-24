@@ -318,12 +318,13 @@ exports.getRideMessages = async (req, res) => {
   }
 };
 
-// ─── CREATE RIDE STOP ────────────────────────────────────
+// ─── CREATE RIDE ───────────────────────────────────────────
 exports.createRide = async (req, res) => {
   try {
     const {
       passenger_id,
       driver_id,
+      vehicle_id,
       ride_type,
       car_class,
       status,
@@ -334,16 +335,23 @@ exports.createRide = async (req, res) => {
       payment_status,
       pickup_address,
       dropoff_address,
+      pickup_city,
+      pickup_province,
+      dropoff_city,
+      dropoff_province,
+      pickup_location,
+      dropoff_location,
       started_at,
       completed_at,
       cancelled_at,
     } = req.body;
     // Basic validation
-    if (!passenger_id || !driver_id) return res.status(400).json({ error: 'passenger_id and driver_id required' });
+    if (!passenger_id || !driver_id || !vehicle_id) return res.status(400).json({ error: 'passenger_id, driver_id, and vehicle_id required' });
     const result = await pool.query(
       `INSERT INTO rides (
         passenger_id,
         driver_id,
+        vehicle_id,
         ride_type,
         car_class,
         status,
@@ -354,16 +362,23 @@ exports.createRide = async (req, res) => {
         payment_status,
         pickup_address,
         dropoff_address,
+        pickup_city,
+        pickup_province,
+        dropoff_city,
+        dropoff_province,
+        pickup_location,
+        dropoff_location,
         started_at,
         completed_at,
         cancelled_at,
         created_at
       ) VALUES (
-        $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,NOW()
+        $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,NOW()
       ) RETURNING *`,
       [
         passenger_id,
         driver_id,
+        vehicle_id,
         ride_type || 'normal',
         car_class || (ride_type==='intercity'?'eco_intercity':'eco_city'),
         status || 'pending',
@@ -374,6 +389,12 @@ exports.createRide = async (req, res) => {
         payment_status || 'pending',
         pickup_address || null,
         dropoff_address || null,
+        pickup_city || null,
+        pickup_province || null,
+        dropoff_city || null,
+        dropoff_province || null,
+        pickup_location || null,
+        dropoff_location || null,
         started_at || null,
         completed_at || null,
         cancelled_at || null,

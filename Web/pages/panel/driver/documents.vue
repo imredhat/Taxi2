@@ -41,10 +41,20 @@
             <div class="d-flex gap-2 align-items-center">
               <span :class="statusBadge(d.status)" class="badge">{{ statusLabel(d.status) }}</span>
               <span class="text-secondary f-s-13">{{ formatDate(d.created_at) }}</span>
-              <span v-if="d.license_plate" class="badge bg-dark" dir="ltr">{{ d.license_plate }}</span>
+              <span v-if="d.license_plate" class="badge bg-dark" dir="ltr">{{ formatLicensePlate(d.license_plate) }}</span>
               <span v-if="d.brand_name" class="badge bg-info">{{ d.brand_name }} {{ d.model_name || '' }}</span>
               <button class="btn btn-sm btn-outline-primary b-r-22" @click="openAddModal(d.id)">
                 <i class="ti ti-plus f-s-14"></i>
+              </button>
+              <button v-if="d.doc_count > 0" class="btn btn-sm btn-outline-success b-r-22" @click="verifyAllDocs(d.id, true)" :disabled="verifyingAll[d.id]">
+                <span v-if="verifyingAll[d.id]" class="spinner-border spinner-border-sm me-1"></span>
+                <i v-else class="ti ti-checks f-s-14"></i>
+                تایید همه
+              </button>
+              <button v-if="d.doc_count > 0" class="btn btn-sm btn-outline-warning b-r-22" @click="verifyAllDocs(d.id, false)" :disabled="verifyingAll[d.id]">
+                <span v-if="verifyingAll[d.id]" class="spinner-border spinner-border-sm me-1"></span>
+                <i v-else class="ti ti-x f-s-14"></i>
+                رد همه
               </button>
               <button class="btn btn-sm btn-outline-secondary b-r-22" @click="toggleDocs(d.id)">
                 <i class="ti ti-chevron-down f-s-14" :class="{ 'rotate-180': expandedDrivers[d.id] }"></i>
@@ -53,49 +63,66 @@
             </div>
           </div>
 
-          <!-- لیست مدارک -->
+          <!-- لیست مدارک - گروه‌بندی بر اساس خودرو -->
           <div v-if="expandedDrivers[d.id]" class="mt-3">
-            <div v-if="d.documents && d.documents.length === 0" class="text-center py-3 text-secondary f-s-13">
+            <div v-if="d.vehicles && d.vehicles.length === 0" class="text-center py-3 text-secondary f-s-13">
               مدرکی ثبت نشده
             </div>
-            <div v-else class="table-responsive">
-              <table class="table table-sm align-middle mb-0">
-                <thead>
-                  <tr>
-                    <th>نوع مدرک</th>
-                    <th>فایل</th>
-                    <th>وضعیت</th>
-                    <th>تاریخ</th>
-                    <th>عملیات</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="doc in d.documents" :key="doc.id">
-                    <td><span class="badge bg-info">{{ docType(doc.document_type) }}</span></td>
-                    <td>
-                      <a v-if="doc.file_url" :href="doc.file_url" target="_blank" class="btn btn-sm btn-outline-primary b-r-22">
-                        <i class="ti ti-download f-s-14"></i>
-                      </a>
-                      <span v-else class="text-secondary f-s-13">—</span>
-                    </td>
-                    <td>
-                      <button v-if="!doc.is_verified" class="btn btn-sm btn-outline-success b-r-22 me-1" @click="verifyDoc(doc, true)">
-                        <i class="ti ti-check f-s-14"></i>
-                      </button>
-                      <button v-if="doc.is_verified" class="btn btn-sm btn-outline-warning b-r-22 me-1" @click="verifyDoc(doc, false)">
-                        <i class="ti ti-x f-s-14"></i>
-                      </button>
-                      <span :class="doc.is_verified ? 'bg-success' : 'bg-warning'" class="badge f-s-11">{{ doc.is_verified ? 'تأیید' : 'در انتظار' }}</span>
-                    </td>
-                    <td class="f-s-13 text-secondary">{{ formatDate(doc.created_at) }}</td>
-                    <td>
-                      <button class="btn btn-sm btn-outline-danger b-r-22" @click="deleteDoc(doc, d.id)">
-                        <i class="ti ti-trash f-s-14"></i>
-                      </button>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
+            <div v-else>
+              <div v-for="vehicle in d.vehicles" :key="vehicle.key" class="card mb-3">
+                <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                  <div class="d-flex align-items-center gap-2">
+                    <i class="ti ti-car f-s-18 text-primary"></i>
+                    <div>
+                      <span v-if="vehicle.license_plate" class="badge bg-dark fs-6" dir="ltr">{{ formatLicensePlate(vehicle.license_plate) }}</span>
+                      <span v-if="vehicle.brand_name" class="badge bg-info">{{ vehicle.brand_name }} {{ vehicle.model_name || '' }}</span>
+                      <span v-if="!vehicle.license_plate && !vehicle.brand_name" class="text-secondary f-s-13">بدون خودرو</span>
+                    </div>
+                  </div>
+                  <span class="badge bg-secondary">{{ vehicle.doc_count }} مدرک</span>
+                </div>
+                <div class="card-body p-0">
+                  <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                      <thead>
+                        <tr>
+                          <th>نوع مدرک</th>
+                          <th>فایل</th>
+                          <th>وضعیت</th>
+                          <th>تاریخ</th>
+                          <th>عملیات</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr v-for="doc in vehicle.documents" :key="doc.id">
+                          <td><span class="badge bg-info">{{ docType(doc.document_type) }}</span></td>
+                          <td>
+                            <a v-if="doc.file_url" :href="doc.file_url" target="_blank" class="btn btn-sm btn-outline-primary b-r-22">
+                              <i class="ti ti-download f-s-14"></i>
+                            </a>
+                            <span v-else class="text-secondary f-s-13">—</span>
+                          </td>
+                          <td>
+                            <button v-if="!doc.is_verified" class="btn btn-sm btn-outline-success b-r-22 me-1" @click="verifyDoc(doc, true)">
+                              <i class="ti ti-check f-s-14"></i>
+                            </button>
+                            <button v-if="doc.is_verified" class="btn btn-sm btn-outline-warning b-r-22 me-1" @click="verifyDoc(doc, false)">
+                              <i class="ti ti-x f-s-14"></i>
+                            </button>
+                            <span :class="doc.is_verified ? 'bg-success' : 'bg-warning'" class="badge f-s-11">{{ doc.is_verified ? 'تأیید' : 'در انتظار' }}</span>
+                          </td>
+                          <td class="f-s-13 text-secondary">{{ formatDate(doc.created_at) }}</td>
+                          <td>
+                            <button class="btn btn-sm btn-outline-danger b-r-22" @click="deleteDoc(doc, d.id)">
+                              <i class="ti ti-trash f-s-14"></i>
+                            </button>
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -177,6 +204,21 @@ function formatDate(d) { return d ? new Date(d).toLocaleDateString('fa-IR') : '�
 function statusLabel(s) { return { offline: 'آفلاین', online: 'آنلاین', busy: 'در سفر', break: 'استراحت' }[s] || s }
 function statusBadge(s) { return { offline: 'bg-secondary', online: 'bg-success', busy: 'bg-danger', break: 'bg-warning' }[s] || 'bg-secondary' }
 
+function formatLicensePlate(plate) {
+  if (!plate) return '—'
+  // Remove dashes and split by whitespace
+  const parts = plate.trim().replace(/-/g, ' ').split(/\s+/).filter(Boolean)
+  if (parts.length >= 4) {
+    // Input: "55 12 ث 656" → Output: "ایران 12 - 656 ث - 55"
+    return `ایران ${parts[1]} - ${parts[3]} ${parts[2]} - ${parts[0]}`
+  }
+  if (parts.length === 3) {
+    // Input: "12 ث 656" → Output: "ایران 12 - 656 ث"
+    return `ایران ${parts[0]} - ${parts[2]} ${parts[1]}`
+  }
+  return plate
+}
+
 const drivers = ref([])
 const allDrivers = ref([])
 const loading = ref(false)
@@ -197,6 +239,8 @@ const filteredDrivers = computed(() => {
     (d.phone && d.phone.includes(q))
   )
 })
+
+const verifyingAll = ref({})
 
 function getSelfie(driver) {
   if (!driver.documents) return null
@@ -222,6 +266,12 @@ const docTypes = [
 
 function docType(t) { return docTypes.find(d => d.value === t)?.label || t }
 
+function getVehicleKey(doc) {
+  if (doc.license_plate) return doc.license_plate
+  if (doc.brand_name || doc.model_name) return `${doc.brand_name || ''} ${doc.model_name || ''}`.trim()
+  return 'بدون خودرو'
+}
+
 async function fetchDrivers(page = 1) {
   if (page < 1) return; loading.value = true
   try {
@@ -237,10 +287,32 @@ async function fetchDrivers(page = 1) {
     const docsData = await docsRes.json()
     const allDocs = docsData.documents || []
 
-    // Group docs by driver_id and attach vehicle info
+    // Group docs by driver_id, then by vehicle
     drivers.value = driverList.map(d => {
       const docs = allDocs.filter(doc => doc.driver_id === d.id)
-      return { ...d, documents: docs, doc_count: docs.length }
+
+      // Group documents by vehicle
+      const vehicleGroups = {}
+      for (const doc of docs) {
+        const key = getVehicleKey(doc)
+        if (!vehicleGroups[key]) {
+          vehicleGroups[key] = {
+            license_plate: doc.license_plate || null,
+            brand_name: doc.brand_name || null,
+            model_name: doc.model_name || null,
+            documents: []
+          }
+        }
+        vehicleGroups[key].documents.push(doc)
+      }
+
+      const vehicles = Object.entries(vehicleGroups).map(([key, v]) => ({
+        key,
+        ...v,
+        doc_count: v.documents.length
+      }))
+
+      return { ...d, vehicles, doc_count: docs.length }
     })
   } catch (e) { console.error(e) }
   finally { loading.value = false }
@@ -288,6 +360,21 @@ async function verifyDoc(d, val) {
     body: JSON.stringify({ is_verified: val })
   })
   fetchDrivers(currentPage.value)
+}
+
+async function verifyAllDocs(driverId, val) {
+  verifyingAll.value[driverId] = true
+  try {
+    await apiFetch(`/api/driver-documents/verify-all/${driverId}`, {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ is_verified: val })
+    })
+    fetchDrivers(currentPage.value)
+  } catch (e) {
+    alert(apiErrorMessage(e))
+  } finally {
+    verifyingAll.value[driverId] = false
+  }
 }
 
 async function deleteDoc(d, driverId) {

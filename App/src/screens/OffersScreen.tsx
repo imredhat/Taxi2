@@ -1,11 +1,13 @@
-import React,{useEffect,useRef,useState} from 'react';
+import React,{useEffect,useRef,useState,useCallback} from 'react';
 import {ActivityIndicator,Animated,AppState,Pressable,ScrollView,StyleSheet,Text,TouchableOpacity,View} from 'react-native';
+import {useFocusEffect} from '@react-navigation/native';
 import Icon from '@expo/vector-icons/MaterialCommunityIcons';
 import DriverShell from '../components/DriverShell';
 import {useIsFocused} from '@react-navigation/native';
 import * as Location from 'expo-location';
 import OfferMap from '../components/OfferMap';
-import {Coordinates,Offer,driverApi,errorText,numberFa,toman,tripTime} from '../driverApi';
+import {DriverTripDetailsScreen} from '../screens/DriverTripsScreen';
+import {Coordinates,Offer,DriverTripDetails,driverApi,errorText,numberFa,toman,tripTime} from '../driverApi';
 import {row,ui} from '../driverStyles';
 import {io} from 'socket.io-client';
 import {driverWorkingKey,storage} from '../storage';
@@ -25,6 +27,7 @@ export default function OffersScreen({navigation}:any){
  const [working,setWorking]=useState<boolean|null>(null);
  const [savingWork,setSavingWork]=useState(false);
  const [driverViewOffer,setDriverViewOffer]=useState<string|null>(null);
+ const [activeTrip,setActiveTrip]=useState<DriverTripDetails|null>(null);
  useEffect(()=>{
   let live=true;
   storage.getItem(driverWorkingKey).then(value=>{if(live)setWorking(value==='1');})
@@ -34,13 +37,30 @@ export default function OffersScreen({navigation}:any){
  const visible=screenFocused&&foreground;
  const focused=visible&&working;
  useEffect(()=>{const listener=AppState.addEventListener('change',state=>setForeground(state==='active'));return()=>listener.remove();},[]);
- const [position,setPosition]=useState<Coordinates|null>(null),[result,setResult]=useState<{items:Offer[];vehicle_id:string}|null>(null);
+ const [position,setPosition]=useState<Coordinates|null>(null),[result,setResult]=useState<{items:Offer[];vehicle_id:string;blocked?:boolean}|null>(null);
  const [selected,setSelected]=useState(''),[error,setError]=useState(''),[locationError,setLocationError]=useState('');
  const [revision,setRevision]=useState(0),[busy,setBusy]=useState(false);
+ const [locating,setLocating]=useState(false),[locationAttempt,setLocationAttempt]=useState(0);
  const location=useRef<Location.LocationObject|null>(null),candidate=useRef<Location.LocationObject|null>(null);
  const accepting=useRef(false),progress=useRef(new Animated.Value(0)).current;
  const heldOffer=useRef<Offer|null>(null);
  const offer=working?(result?.items.find(item=>item.id===selected)||result?.items[0]):undefined;
+
+ useFocusEffect(useCallback(()=>{
+  let live=true;
+  driverApi.dashboard().then(({assigned})=>{
+   if(!live)return;
+   const trip=assigned?.find(t=>['accepted','arriving','arrived','in_progress'].includes(t.status));
+   if(trip){
+    driverApi.trip(trip.id).then(({trip:fullTrip})=>{
+     if(live)setActiveTrip(fullTrip);
+    }).catch(()=>{if(live)setActiveTrip(null);});
+   }else{
+    setActiveTrip(null);
+   }
+  }).catch(()=>{if(live)setActiveTrip(null);});
+  return()=>{live=false;};
+ },[screenFocused]));
  useEffect(()=>{
   if(!result?.items.length)return;
   const expiry=result.items.reduce((first,item)=>Math.min(first,offerExpiry(item)),Infinity);
@@ -67,6 +87,8 @@ export default function OffersScreen({navigation}:any){
  useEffect(()=>{
   if(!visible)return;
   let live=true;let subscription:Location.LocationSubscription|undefined;
+  let timeout:ReturnType<typeof setTimeout>|undefined;
+  setLocating(true);
   setLocationError('');
   const update=(fix:Location.LocationObject)=>{
    if(!live)return;
@@ -74,6 +96,7 @@ export default function OffersScreen({navigation}:any){
    candidate.current=next.pending;
    if(location.current===next.position)return;
    location.current=next.position;
+   setLocationError('');
    const {latitude:lat,longitude:lng}=next.position.coords;
    setPosition(previous=>previous?.lat===lat&&previous.lng===lng?previous:{lat,lng});
   };
@@ -81,13 +104,25 @@ export default function OffersScreen({navigation}:any){
    const permission=await Location.requestForegroundPermissionsAsync();
    if(!permission.granted)throw new Error('برای نمایش سفرهای نزدیک، دسترسی موقعیت لازم است.');
    if(!live)return;
-   update(await Location.getCurrentPositionAsync({accuracy:Location.Accuracy.High}));
-   if(!live||!working)return;
-   subscription=await Location.watchPositionAsync({accuracy:Location.Accuracy.High,distanceInterval:100,timeInterval:10000},update);
-   if(!live)subscription.remove();
-  })().catch(err=>{if(live)setLocationError(errorText(err));});
-  return()=>{live=false;subscription?.remove();};
- },[visible,working,revision]);
+   if(!await Location.hasServicesEnabledAsync())throw new Error('موقعیت‌یابی دستگاه خاموش است. GPS را روشن کنید.');
+   const cached=await Location.getLastKnownPositionAsync({maxAge:60000,requiredAccuracy:150}).catch(()=>null);
+   if(!live)return;
+   if(cached)update(cached);
+   if(working){
+    void Location.watchPositionAsync({accuracy:Location.Accuracy.High,distanceInterval:10,timeInterval:3000},update)
+     .then(watch=>{subscription=watch;if(!live)watch.remove();})
+     .catch(()=>{if(live)setLocationError('دریافت موقعیت متوقف شد. دوباره تلاش کنید.');});
+   }
+   const fresh=await Promise.race([
+    Location.getCurrentPositionAsync({accuracy:Location.Accuracy.Balanced}),
+    new Promise<never>((_,reject)=>{timeout=setTimeout(()=>reject(new Error('دریافت موقعیت طول کشید. GPS و دسترسی موقعیت را بررسی کنید و دوباره بزنید.')),12000);}),
+   ]);
+   update(fresh);
+  })().catch(err=>{
+   if(live)setLocationError(err instanceof Error&&/[؀-ۿ]/.test(err.message)?err.message:'موقعیت فعلی در دسترس نیست. GPS را روشن کنید و در فضای باز دوباره تلاش کنید.');
+  }).finally(()=>{clearTimeout(timeout);if(live)setLocating(false);});
+  return()=>{live=false;clearTimeout(timeout);subscription?.remove();};
+ },[visible,working,revision,locationAttempt]);
  const currentPosition=useRef<Coordinates|null>(null);
  const updateSubscription=useRef<()=>void>(()=>{});
  useEffect(()=>{
@@ -176,12 +211,21 @@ export default function OffersScreen({navigation}:any){
  const stops=offer?[...offer.starts.map((point,index)=>({point,label:'مبدأ',index,count:offer.starts.length,isPickup:true})),
   ...offer.ends.map((point,index)=>({point,label:'مقصد',index,count:offer.ends.length,isPickup:false}))]:[];
  const currentTimes=times?.key===timesKey?times:undefined;
+ if(activeTrip){
+  return <DriverShell navigation={navigation} title="جزئیات سفر" active="Home">
+   <DriverTripDetailsScreen navigation={navigation} route={{params:{id:activeTrip.id}}} />
+  </DriverShell>;
+ }
  return <DriverShell navigation={navigation} title="سفرهای نزدیک" active="Home">
   <View style={styles.workBar}>
    <View style={styles.workStatus}>
     <Icon name="radar" size={17} color={green}/>
     <Text style={styles.mapLabelText}>{working?'در حال دریافت سفرهای نزدیک':'آمادهٔ شروع کار'}</Text>
    </View>
+   <TouchableOpacity accessibilityRole="button" accessibilityLabel="دریافت موقعیت فعلی" accessibilityState={{busy:locating,disabled:locating}}
+    disabled={locating} style={styles.locationButton} onPress={()=>{setDriverViewOffer(offerId??null);setLocationAttempt(value=>value+1);}}>
+    {locating?<ActivityIndicator size="small" color={green}/>:<Icon name="crosshairs-gps" size={21} color={green}/>}
+   </TouchableOpacity>
    <TouchableOpacity accessibilityRole="switch" accessibilityState={{checked:working===true,disabled:busy||savingWork||working===null}}
     disabled={busy||savingWork||working===null} style={[styles.workButton,working&&styles.workActive]} onPress={async()=>{
      const next=!working;
@@ -198,7 +242,7 @@ export default function OffersScreen({navigation}:any){
    </TouchableOpacity>
   </View>
   <View style={styles.mapStage}>
-   <View style={styles.map}><OfferMap position={position} offer={offer} fitRoute={fitRoute}/></View>
+   <View style={styles.map}><OfferMap key={locationAttempt} position={position} offer={offer} fitRoute={fitRoute}/></View>
    {!!offer&&<TouchableOpacity accessibilityRole="button" style={styles.mapLabel} onPress={()=>setDriverViewOffer(fitRoute?offer.id:null)}>
     <Icon name={fitRoute?'crosshairs-gps':'map-marker-path'} size={17} color={green}/>
     <Text style={styles.mapLabelText}>{fitRoute?'موقعیت من':'نمایش مسیر'}</Text>
@@ -219,13 +263,13 @@ export default function OffersScreen({navigation}:any){
    {working===false&&<View style={styles.empty}><Icon name="power-standby" size={29} color={green}/>
     <Text style={ui.text}>برای دریافت پیشنهادهای نزدیک، شروع کار را بزنید.</Text>
    </View>}
-   {!!(error||(working&&locationError))&&<View style={ui.card}><Text accessibilityRole="alert" style={ui.error}>{error||locationError}</Text>
+   {!!(error||locationError)&&<View style={ui.card}><Text accessibilityRole="alert" style={ui.error}>{error||locationError}</Text>
     <TouchableOpacity onPress={()=>setRevision(value=>value+1)}><Text style={ui.link}>تلاش مجدد</Text></TouchableOpacity>
    </View>}
    {working&&position&&!result&&!error&&!locationError&&<ActivityIndicator color={green}/>}
    {working&&result&&!offer&&<View style={styles.empty}>
     <Icon name="map-search-outline" color={green} size={30}/>
-    <Text style={ui.text}>سفر قابل پذیرشی نزدیک موقعیت فعلی پیدا نشد.</Text>
+    <Text style={ui.text}>{result.blocked?'پس از پایان سفر جاری، پیشنهادهای جدید نمایش داده می‌شوند.':'سفر قابل پذیرشی نزدیک موقعیت فعلی پیدا نشد.'}</Text>
    </View>}
    {offer&&<>
     <View style={styles.summary}>
@@ -294,7 +338,8 @@ const styles=StyleSheet.create({
  map:{flex:1,overflow:'hidden',borderRadius:22,backgroundColor:'#deeee6',borderWidth:1,borderColor:'#cfdfd5'},
  mapLabel:{...row,zIndex:2,elevation:2,position:'absolute',right:23,top:21,alignItems:'center',gap:5,backgroundColor:'#fff',paddingHorizontal:10,paddingVertical:5,borderRadius:20},
  workBar:{...row,alignItems:'center',justifyContent:'space-between',paddingHorizontal:13,paddingTop:8,backgroundColor:'#eff6f2'},
- workStatus:{...row,alignItems:'center',gap:5},
+ workStatus:{...row,alignItems:'center',gap:5,flex:1,minWidth:0},
+ locationButton:{width:44,height:44,borderRadius:13,alignItems:'center',justifyContent:'center',backgroundColor:'#fff',marginHorizontal:6,borderWidth:1,borderColor:'#d6e5dc'},
  workButton:{...row,alignItems:'center',gap:6,paddingHorizontal:13,minHeight:38,borderRadius:20,backgroundColor:green},
  workActive:{backgroundColor:'#fff'},
  workText:{...ui.muted,color:'#fff',fontFamily:'Estedad-Bold'},

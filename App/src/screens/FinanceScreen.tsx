@@ -24,7 +24,7 @@ export default function FinanceScreen({navigation}:any){
     </View>
     <Text style={ui.title}>آخرین تراکنش‌ها</Text>
     {!data.transactions?.length&&<View style={ui.card}><Text style={ui.text}>هنوز تراکنشی ثبت نشده است.</Text></View>}
-    {data.transactions?.map(item=><View key={item.id} style={ui.card}>
+    {data.transactions?.map(item=><View key={item.id} style={[ui.card,{backgroundColor:item.type==='commission'?'#fff1f0':'#e1f6f0'}]}>
      <View style={{...row,justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:8}}>
       <Text style={ui.text}>{item.description_fa}</Text>
       <Text style={[ui.text,{color:item.type==='commission'?'#b42318':'#07846c'}]}>{toman(item.amount)} تومان</Text>

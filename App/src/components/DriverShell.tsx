@@ -1,4 +1,4 @@
-import React, {useState} from 'react';
+import React, {useState,useEffect} from 'react';
 import {Modal, Pressable, StyleSheet, Text, TouchableOpacity, View} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
@@ -7,13 +7,13 @@ import {driverApi} from '../driverApi';
 import {rightAligned,row,ui} from '../driverStyles';
 
 const tabs = [
-  {route:'Home', label:'خانه', icon:'home-outline'},
-  {route:'Trips', label:'سفرهای من', icon:'routes'},
-  {route:'Finance', label:'مالی', icon:'wallet-outline'},
-  {route:'Profile', label:'پروفایل', icon:'account-circle-outline'},
+  {route:'Home', label:'خانه', icon:'home-outline', activeIcon:'home'},
+  {route:'Trips', label:'سفرهای من', icon:'routes', activeIcon:'routes'},
+  {route:'Finance', label:'مالی', icon:'wallet-outline', activeIcon:'wallet'},
+  {route:'Profile', label:'پروفایل', icon:'account-circle-outline', activeIcon:'account-circle'},
 ] as const;
 const destinations = [...tabs,
-  {route:'Vehicles', label:'خودروهای من', icon:'car-outline'},
+  {route:'Vehicles', label:'خودروهای من', icon:'car-outline', activeIcon:'car'},
 ] as const;
 const green = '#07846c';
 const muted = '#52615e';
@@ -31,7 +31,36 @@ export async function logoutDriver(navigation:any){
 type Props = {navigation:any; title:string; active?:typeof tabs[number]['route']; back?:boolean; onCancel?:()=>void; children:React.ReactNode};
 export default function DriverShell({navigation,title,active,back,onCancel,children}:Props) {
   const [open,setOpen] = useState(false);
-  const go = (route:string) => {setOpen(false);navigation.navigate(route,undefined,{pop:true});};
+  const [hasActiveTrip,setHasActiveTrip] = useState(false);
+  const [checkingTrip,setCheckingTrip] = useState(true);
+
+  useEffect(()=>{
+    let live=true;
+    driverApi.dashboard().then(({assigned})=>{
+      if(!live)return;
+      const trip=assigned?.find(t=>['accepted','arriving','arrived','in_progress'].includes(t.status));
+      setHasActiveTrip(!!trip);
+      setCheckingTrip(false);
+    }).catch(()=>{if(live){setHasActiveTrip(false);setCheckingTrip(false);}});
+    return()=>{live=false;};
+  },[]);
+
+  const go = (route:string) => {
+    setOpen(false);
+    if(route==='Home' && hasActiveTrip){
+      driverApi.dashboard().then(({assigned})=>{
+        const trip=assigned?.find(t=>['accepted','arriving','arrived','in_progress'].includes(t.status));
+        if(trip)navigation.navigate('DriverTripDetails',{id:trip.id},{pop:true});
+        else navigation.navigate('Home',undefined,{pop:true});
+      }).catch(()=>navigation.navigate('Home',undefined,{pop:true}));
+    }else{
+      navigation.navigate(route,undefined,{pop:true});
+    }
+  };
+
+  const effectiveActive = active;
+  const homeTabIcon = hasActiveTrip ? 'home' : 'home-outline';
+
   return <SafeAreaView style={ui.root}>
     <View style={ui.header}>
       <TouchableOpacity accessibilityRole="button" accessibilityLabel="باز کردن منو" style={styles.iconButton} onPress={()=>setOpen(true)}>
@@ -43,8 +72,8 @@ export default function DriverShell({navigation,title,active,back,onCancel,child
     </View>
     <View style={styles.content}>{children}</View>
     <View style={styles.bottom}>
-      {tabs.map(item=>{const selected=item.route===active;return <TouchableOpacity key={item.route} accessibilityRole="tab" accessibilityState={{selected}} onPress={()=>go(item.route)} style={[styles.tab,selected&&styles.selected]}>
-        <MaterialCommunityIcons name={item.icon} size={22} color={selected?green:muted}/>
+      {tabs.map(item=>{const selected=item.route===effectiveActive;return <TouchableOpacity key={item.route} accessibilityRole="tab" accessibilityState={{selected}} onPress={()=>go(item.route)} style={[styles.tab,selected&&styles.selected]}>
+        <MaterialCommunityIcons name={item.route==='Home'?homeTabIcon:item.icon} size={22} color={selected?green:muted}/>
         <Text style={[styles.tabLabel,selected&&styles.selectedLabel]}>{item.label}</Text>
       </TouchableOpacity>;})}
     </View>
@@ -54,8 +83,8 @@ export default function DriverShell({navigation,title,active,back,onCancel,child
         <View style={styles.drawerFrame}>
           <SafeAreaView accessibilityViewIsModal style={styles.drawer}>
             <View style={styles.drawerHead}><Text style={ui.title}>پویش تاکسی راننده</Text><TouchableOpacity accessibilityRole="button" accessibilityLabel="بستن منو" style={styles.iconButton} onPress={()=>setOpen(false)}><MaterialCommunityIcons name="close" size={22} color={green}/></TouchableOpacity></View>
-            {destinations.map(item=><TouchableOpacity key={item.route} accessibilityRole="button" style={[styles.menuItem,item.route===active&&styles.selected]} onPress={()=>go(item.route)}>
-              <MaterialCommunityIcons name={item.icon} size={22} color={green}/><Text style={[ui.text,styles.menuLabel]}>{item.label}</Text><MaterialCommunityIcons name="chevron-left" size={18} color={muted}/>
+            {destinations.map(item=><TouchableOpacity key={item.route} accessibilityRole="button" style={[styles.menuItem,item.route===effectiveActive&&styles.selected]} onPress={()=>go(item.route)}>
+              <MaterialCommunityIcons name={item.route==='Home'?homeTabIcon:item.icon} size={22} color={green}/><Text style={[ui.text,styles.menuLabel]}>{item.label}</Text><MaterialCommunityIcons name="chevron-left" size={18} color={muted}/>
             </TouchableOpacity>)}
             <TouchableOpacity accessibilityRole="button" style={[styles.menuItem,styles.logout]} onPress={()=>logoutDriver(navigation)}><MaterialCommunityIcons name="logout" size={21} color="#b42318"/><Text style={ui.error}>خروج از حساب</Text></TouchableOpacity>
           </SafeAreaView>

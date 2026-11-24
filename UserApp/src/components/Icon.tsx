@@ -22,6 +22,7 @@ const MAP: Record<string, string> = {
   close: 'close',
 
   // action / utility
+  edit: 'pencil',
   gavel: 'gavel',
   shield_person: 'shield-account',
   history_edu: 'school-outline',

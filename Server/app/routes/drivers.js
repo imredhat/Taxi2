@@ -62,6 +62,7 @@ router.get('/api/driver-documents', ctrl.getDriverDocuments);
 router.post('/api/driver-documents', upload.single('file'), ctrl.createDriverDocument);
 router.patch('/api/driver-documents/:id/verify', ctrl.verifyDocument);
 router.delete('/api/driver-documents/:id', ctrl.deleteDriverDocument);
+router.patch('/api/driver-documents/verify-all/:driver_id', ctrl.verifyAllDriverDocuments);
 
 // Driver Locations
 router.get('/api/driver-locations', ctrl.getDriverLocations);
@@ -69,6 +70,29 @@ router.get('/api/driver-locations', ctrl.getDriverLocations);
 // Driver Schedules
 router.get('/api/driver-schedules', ctrl.getDriverSchedules);
 router.post('/api/driver-schedules', ctrl.createDriverSchedule);
+
+// Drivers with Active Rides
+router.get('/api/driver-active-rides', ctrl.getDriversWithActiveRides);
+router.get('/api/driver-active-rides/:driver_id/map', ctrl.getDriverActiveRideMap);
+router.get('/api/driver-active-rides/:driver_id/location',require('../middleware/passenger').handler(async(req,res)=>{
+  const {driver_id}=req.params;
+  if(!require('../middleware/passenger').uuid(driver_id))require('../middleware/passenger').fail(400,'شناسه راننده معتبر نیست.');
+  let driverLocation=await require('../services/driverLocationBuffer').latest(driver_id);
+  if(!driverLocation){
+    const {rows}=await require('../models/db').query('SELECT ST_Y(location::geometry) AS lat,ST_X(location::geometry) AS lng,updated_at FROM driver_locations WHERE driver_id=$1',[driver_id]);
+    driverLocation=rows[0]??null;
+  }
+  res.json({driverLocation});
+}));
+router.get('/api/driver-active-rides/:driver_id/location',require('../middleware/passenger').handler(async(req,res)=>{
+  const {driver_id}=req.params;
+  if(!require('../middleware/passenger').uuid(driver_id))return res.status(400).json({error:'شناسه راننده معتبر نیست.'});
+  const latest=await require('../services/driverLocationBuffer').latest(driver_id);
+  if(latest)return res.json({driverLocation:latest});
+  const {rows}=await require('../models/db').query(`SELECT ST_Y(location::geometry) AS lat,ST_X(location::geometry) AS lng,updated_at
+    FROM driver_locations WHERE driver_id=$1`,[driver_id]);
+  res.json({driverLocation:rows[0]||null});
+}));
 
 // Vehicles
 router.get('/api/vehicles', ctrl.getVehicles);

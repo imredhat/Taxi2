@@ -82,7 +82,10 @@
                     <td>{{ r.brand_name_fa || r.brand_name || '—' }}</td>
                     <td>{{ r.model_name_fa || r.model_name || '—' }}</td>
                     <td>{{ r.color_fa || r.color }}</td>
-                    <td class="f-w-600" dir="ltr">{{ r.license_plate }}</td>
+                    <td class="f-w-600" dir="ltr">
+                      <span v-if="r.license_plate">{{ formatLicensePlate(r.license_plate) }}</span>
+                      <span v-else class="text-secondary">—</span>
+                    </td>
                     <td>{{ r.year }}</td>
                     <td><span class="badge bg-info">{{ classLabel(r.car_class) }}</span></td>
                     <td class="f-s-13" :class="isExpired(r.insurance_expiry) ? 'text-danger' : ''">{{ formatDate(r.insurance_expiry) }}</td>
@@ -133,16 +136,36 @@
             <CommonSearchSelect v-model="newItem.driver_id" :options="driverOptions" placeholder="انتخاب راننده..." />
           </div>
           <div class="col-md-4">
-            <label class="form-label">مدل خودرو *</label>
-            <CommonSearchSelect v-model="newItem.model_id" :options="modelOptions" placeholder="انتخاب مدل..." />
+            <label class="form-label">برند خودرو *</label>
+            <CommonSearchSelect v-model="newItem.brand_id" :options="brandOptions" placeholder="انتخاب برند..." @update:model-value="newItem.model_id = ''" />
           </div>
           <div class="col-md-4">
+            <label class="form-label">مدل خودرو *</label>
+            <CommonSearchSelect v-model="newItem.model_id" :options="modelOptions" placeholder="انتخاب مدل..." :disabled="!newItem.brand_id" />
+          </div>
+          <div class="col-12">
             <label class="form-label">پلاک *</label>
-            <input v-model="newItem.license_plate" class="form-control" placeholder=" ۱۲۳ الف ۴۵۶" dir="ltr" />
+            <div class="d-flex gap-2 align-items-center">
+              <input v-model="newItem.license_plate_parts.iran" class="form-control" placeholder="ایران" dir="ltr" maxlength="3" style="width: 70px; flex-shrink: 0;" readonly />
+              <span class="text-secondary">-</span>
+              <input v-model="newItem.license_plate_parts.city" class="form-control" placeholder="۱۲" dir="ltr" maxlength="3" style="width: 60px; flex-shrink: 0;" />
+              <span class="text-secondary">-</span>
+              <input v-model="newItem.license_plate_parts.serial" class="form-control" placeholder="۶۵۶" dir="ltr" maxlength="4" style="width: 70px; flex-shrink: 0;" />
+              <span class="text-secondary">-</span>
+              <input v-model="newItem.license_plate_parts.letter" class="form-control" placeholder="ث" dir="ltr" maxlength="2" style="width: 60px; flex-shrink: 0;" />
+              <span class="text-secondary">-</span>
+              <input v-model="newItem.license_plate_parts.series" class="form-control" placeholder="۵۵" dir="ltr" maxlength="3" style="width: 60px; flex-shrink: 0;" />
+            </div>
+            <input v-model="newItem.license_plate" class="form-control d-none" />
+            <small v-if="newItem.license_plate" class="text-secondary" dir="ltr">{{ formatLicensePlate(newItem.license_plate) }}</small>
           </div>
           <div class="col-md-3">
-            <label class="form-label">رنگ *</label>
-            <input v-model="newItem.color" class="form-control" placeholder=" سفید" />
+            <label class="form-label">رنگ (انگلیسی) *</label>
+            <input v-model="newItem.color" class="form-control" placeholder=" white" />
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">رنگ (فارسی) *</label>
+            <input v-model="newItem.color_fa" class="form-control" placeholder=" سفید" />
           </div>
           <div class="col-md-3">
             <label class="form-label">سال *</label>
@@ -154,6 +177,29 @@
               <option value="">انتخاب کلاس...</option>
               <option v-for="option in vehicleClassOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
             </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">VIN</label>
+            <input v-model="newItem.vin" class="form-control" placeholder="شماره شاسی" />
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">صاحب خودرو</label>
+            <input v-model="newItem.owner_name" class="form-control" placeholder="نام صاحب" />
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">نوع سوخت</label>
+            <select v-model="newItem.fuel_type" class="form-select">
+              <option value="">انتخاب کنید...</option>
+              <option value="gasoline">بنزین</option>
+              <option value="diesel">گازوئیل</option>
+              <option value="cng">سنگین</option>
+              <option value="electric">برقی</option>
+              <option value="hybrid">هیبرید</option>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">حرف پلاک</label>
+            <input v-model="newItem.plate_letter" class="form-control" placeholder="الف" maxlength="1" />
           </div>
           <div class="col-md-3">
             <label class="form-label">بیمه تا تاریخ</label>
@@ -189,19 +235,45 @@
         <div class="row g-3 mb-3">
           <div class="col-md-4">
             <label class="form-label">راننده *</label>
-            <CommonSearchSelect v-model="editItem.driver_id" :options="driverOptions" placeholder="انتخاب راننده..." />
+            <CommonSearchSelect v-model="editItem.driver_id" :options="driverOptions" placeholder="انتخاب راننده..." :disabled="true" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">برند خودرو *</label>
+            <CommonSearchSelect v-model="editItem.brand_id" :options="brandOptions" placeholder="انتخاب برند..." @update:model-value="editItem.model_id = ''" />
           </div>
           <div class="col-md-4">
             <label class="form-label">مدل خودرو *</label>
-            <CommonSearchSelect v-model="editItem.model_id" :options="modelOptions" placeholder="انتخاب مدل..." />
+            <CommonSearchSelect v-model="editItem.model_id" :options="modelOptions" placeholder="انتخاب مدل..." :disabled="!editItem.brand_id" />
           </div>
-          <div class="col-md-4">
+          <div class="col-12">
             <label class="form-label">پلاک *</label>
-            <input v-model="editItem.license_plate" class="form-control" placeholder=" ۱۲۳ الف ۴۵۶" dir="ltr" />
+            <div class="d-flex gap-2 align-items-center">
+              <input v-model="editItem.license_plate_parts.iran" class="form-control" placeholder="ایران" dir="ltr" maxlength="3" style="width: 70px; flex-shrink: 0;" readonly />
+              <span class="text-secondary">-</span>
+              <input v-model="editItem.license_plate_parts.city" class="form-control" placeholder="۱۲" dir="ltr" maxlength="3" style="width: 60px; flex-shrink: 0;" :disabled="!editItem.showPlateParts" />
+              <span class="text-secondary">-</span>
+              <input v-model="editItem.license_plate_parts.serial" class="form-control" placeholder="۶۵۶" dir="ltr" maxlength="4" style="width: 70px; flex-shrink: 0;" :disabled="!editItem.showPlateParts" />
+              <span class="text-secondary">-</span>
+              <input v-model="editItem.license_plate_parts.letter" class="form-control" placeholder="ث" dir="ltr" maxlength="2" style="width: 60px; flex-shrink: 0;" :disabled="!editItem.showPlateParts" />
+              <span class="text-secondary">-</span>
+              <input v-model="editItem.license_plate_parts.series" class="form-control" placeholder="۵۵" dir="ltr" maxlength="3" style="width: 60px; flex-shrink: 0;" :disabled="!editItem.showPlateParts" />
+              <button v-if="!editItem.showPlateParts" class="btn btn-sm btn-outline-secondary" @click="editItem.showPlateParts = true" type="button" style="flex-shrink: 0;">
+                <i class="ti ti-edit"></i>
+              </button>
+              <button v-else class="btn btn-sm btn-outline-primary" @click="editItem.license_plate = buildLicensePlate(editItem.license_plate_parts); editItem.showPlateParts = false" type="button" style="flex-shrink: 0;">
+                <i class="ti ti-check"></i>
+              </button>
+            </div>
+            <input v-model="editItem.license_plate" class="form-control d-none" />
+            <small v-if="editItem.license_plate" class="text-secondary" dir="ltr">{{ formatLicensePlate(editItem.license_plate) }}</small>
           </div>
           <div class="col-md-3">
-            <label class="form-label">رنگ *</label>
-            <input v-model="editItem.color" class="form-control" placeholder=" سفید" />
+            <label class="form-label">رنگ (انگلیسی) *</label>
+            <input v-model="editItem.color" class="form-control" placeholder=" white" />
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">رنگ (فارسی) *</label>
+            <input v-model="editItem.color_fa" class="form-control" placeholder=" سفید" />
           </div>
           <div class="col-md-3">
             <label class="form-label">سال *</label>
@@ -213,6 +285,29 @@
               <option value="">انتخاب کلاس...</option>
               <option v-for="option in vehicleClassOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
             </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">VIN</label>
+            <input v-model="editItem.vin" class="form-control" placeholder="شماره شاسی" />
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">صاحب خودرو</label>
+            <input v-model="editItem.owner_name" class="form-control" placeholder="نام صاحب" />
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">نوع سوخت</label>
+            <select v-model="editItem.fuel_type" class="form-select">
+              <option value="">انتخاب کنید...</option>
+              <option value="gasoline">بنزین</option>
+              <option value="diesel">گازوئیل</option>
+              <option value="cng">سنگین</option>
+              <option value="electric">برقی</option>
+              <option value="hybrid">هیبرید</option>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">حرف پلاک</label>
+            <input v-model="editItem.plate_letter" class="form-control" placeholder="الف" maxlength="1" />
           </div>
           <div class="col-md-3">
             <label class="form-label">وضعیت</label>
@@ -300,14 +395,12 @@ function formatDate(d) {
     const gy = date.getFullYear()
     const gm = date.getMonth() + 1
     const gd = date.getDate()
-    // Gregorian to Jalali using day-count algorithm
     const gy2 = gy - 1600
     const gm2 = gm - 1
     const gd2 = gd - 1
     const g_d_m = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334]
     let days = 365 * gy2 + Math.floor((gy2 + 3) / 4) - Math.floor((gy2 + 99) / 100) + Math.floor((gy2 + 399) / 400) + g_d_m[gm2] + gd2
     if (gm2 > 1 && ((gy % 4 === 0 && gy % 100 !== 0) || gy % 400 === 0)) days++
-    // Convert days to Jalali
     let jy = 979 + 33 * Math.floor(days / 12053)
     days %= 12053
     jy += 4 * Math.floor(days / 1461)
@@ -323,6 +416,44 @@ function formatDate(d) {
 }
 function classLabel(c) { return vehiclePackageLabel(c) }
 function isExpired(d) { return d && new Date(d) < new Date() }
+
+function formatLicensePlate(plate) {
+  if (!plate) return '—'
+  const parts = plate.trim().replace(/-/g, ' ').split(/\s+/).filter(Boolean)
+  if (parts.length >= 5) {
+    // parts: [ایران, 55, 12, ث, 656] -> ایران 12 - 656 ث - 55
+    return `ایران ${parts[2]} - ${parts[4]} ${parts[3]} - ${parts[1]}`
+  }
+  if (parts.length === 4) {
+    // parts: [ایران, 12, ث, 656] -> ایران 12 - 656 ث
+    return `ایران ${parts[1]} - ${parts[3]} ${parts[2]}`
+  }
+  return plate
+}
+
+function parseLicensePlate(plate) {
+  if (!plate) return { iran: 'ایران', city: '', serial: '', letter: '', series: '' }
+  const parts = plate.trim().replace(/-/g, ' ').split(/\s+/).filter(Boolean)
+  if (parts.length >= 5) {
+    // Storage: "ایران 55 12 ث 656" -> parts[0]=ایران, parts[1]=55(series), parts[2]=12(city), parts[3]=ث(letter), parts[4]=656(serial)
+    // Display: ایران 12 - 656 ث - 55
+    return { iran: 'ایران', city: parts[2], serial: parts[4], letter: parts[3], series: parts[1] }
+  }
+  if (parts.length === 4) {
+    // parts: [ایران, 12, ث, 656] -> parts[0]=ایران, parts[1]=12(city), parts[2]=ث(letter), parts[3]=656(serial)
+    return { iran: 'ایران', city: parts[1], serial: parts[3], letter: parts[2], series: '' }
+  }
+  return { iran: 'ایران', city: '', serial: '', letter: '', series: '' }
+}
+
+function buildLicensePlate(parts) {
+  const p = parts
+  if (p.city && p.serial && p.letter && p.series) {
+    // Return format for API storage: "ایران 55 12 ث 656" (5 parts)
+    return `ایران ${p.city} ${p.serial} ${p.letter} ${p.series}`
+  }
+  return ''
+}
 
 let searchTimeout = null
 function debounceSearch() { clearTimeout(searchTimeout); searchTimeout = setTimeout(() => fetchData(1), 500) }
@@ -347,23 +478,85 @@ const driverOptions = computed(() => {
   }))
 })
 
-const modelOptions = computed(() => {
-  return models.value.map(m => ({
-    value: m.id,
-    label: `${m.brand_name_fa || m.brand_name || ''} - ${m.name_fa || m.name || ''}`
+const brandOptions = computed(() => {
+  // Get unique brands from models
+  const brandMap = new Map()
+  models.value.forEach(m => {
+    const brandId = m.brand_id
+    if (brandId && !brandMap.has(brandId)) {
+      brandMap.set(brandId, {
+        id: brandId,
+        name: m.brand_name_fa || m.brand_name || ''
+      })
+    }
+  })
+  return Array.from(brandMap.values()).map(b => ({
+    value: b.id,
+    label: b.name
   }))
+})
+
+const modelOptions = computed(() => {
+  if (!editItem.value.brand_id && !newItem.value.brand_id) {
+    return models.value.map(m => ({
+      value: m.id,
+      label: `${m.brand_name_fa || m.brand_name || ''} - ${m.name_fa || m.name || ''}`
+    }))
+  }
+  const brandId = editItem.value.brand_id || newItem.value.brand_id
+  return models.value
+    .filter(m => m.brand_id === brandId)
+    .map(m => ({
+      value: m.id,
+      label: `${m.name_fa || m.name || ''}`
+    }))
 })
 
 // Add Modal
 const showAddModal = ref(false)
 const saving = ref(false)
 const addModalError = ref('')
-const newItem = ref({ driver_id: '', license_plate: '', color: '', year: '', car_class: '', model_id: '', insurance_expiry: '', inspection_expiry: '' })
+const newItem = ref({
+  driver_id: '',
+  license_plate: '',
+  license_plate_parts: { iran: 'ایران', city: '', serial: '', letter: '', series: '' },
+  color: '',
+  color_fa: '',
+  year: '',
+  car_class: '',
+  brand_id: '',
+  model_id: '',
+  insurance_expiry: '',
+  inspection_expiry: '',
+  vin: '',
+  owner_name: '',
+  fuel_type: '',
+  plate_letter: ''
+})
 
 // Edit Modal
 const showEditModal = ref(false)
 const editModalError = ref('')
-const editItem = ref({ id: '', driver_id: '', license_plate: '', color: '', year: '', car_class: '', model_id: '', is_active: true, insurance_expiry: '', inspection_expiry: '' })
+const editItem = ref({
+  id: '',
+  driver_id: '',
+  license_plate: '',
+  license_plate_parts: { iran: 'ایران', city: '', serial: '', letter: '', series: '' },
+  showPlateParts: false,
+  color: '',
+  color_fa: '',
+  year: '',
+  car_class: '',
+  brand_id: '',
+  model_id: '',
+  is_active: true,
+  insurance_expiry: '',
+  inspection_expiry: '',
+  vin: '',
+  owner_name: '',
+  fuel_type: '',
+  plate_letter: ''
+})
 
 // Delete Modal
 const showDeleteModal = ref(false)
@@ -377,20 +570,47 @@ function openAddModal() {
   showAddModal.value = true
 }
 
-function closeAddModal() { showAddModal.value = false }
+function closeAddModal() {
+  showAddModal.value = false
+  newItem.value = {
+    driver_id: '',
+    license_plate: '',
+    license_plate_parts: { iran: 'ایران', city: '', serial: '', letter: '', series: '' },
+    color: '',
+    color_fa: '',
+    year: '',
+    car_class: '',
+    brand_id: '',
+    model_id: '',
+    insurance_expiry: '',
+    inspection_expiry: '',
+    vin: '',
+    owner_name: '',
+    fuel_type: '',
+    plate_letter: ''
+  }
+}
 
 function openEditModal(item) {
   editItem.value = {
     id: item.id,
     driver_id: item.driver_id || '',
     license_plate: item.license_plate || '',
+    license_plate_parts: parseLicensePlate(item.license_plate),
+    showPlateParts: false,
     color: item.color || '',
+    color_fa: item.color_fa || '',
     year: item.year || '',
     car_class: item.car_class || '',
+    brand_id: item.brand_id || '',
     model_id: item.model_id || '',
     is_active: item.is_active,
     insurance_expiry: item.insurance_expiry ? item.insurance_expiry.split('T')[0] : '',
-    inspection_expiry: item.inspection_expiry ? item.inspection_expiry.split('T')[0] : ''
+    inspection_expiry: item.inspection_expiry ? item.inspection_expiry.split('T')[0] : '',
+    vin: item.vin || '',
+    owner_name: item.owner_name || '',
+    fuel_type: item.fuel_type || '',
+    plate_letter: item.plate_letter || ''
   }
   editModalError.value = ''
   showEditModal.value = true
@@ -448,17 +668,34 @@ async function loadDrivers() {
 }
 
 async function createVehicle() {
-  if (!newItem.value.driver_id || !newItem.value.license_plate) {
+  // Build license plate from parts
+  const licensePlate = buildLicensePlate(newItem.value.license_plate_parts)
+  if (!newItem.value.driver_id || !licensePlate) {
     addModalError.value = 'راننده و پلاک الزامی است'
     return
   }
   saving.value = true
   addModalError.value = ''
   try {
+    const payload = {
+      driver_id: newItem.value.driver_id,
+      license_plate: licensePlate,
+      color: newItem.value.color,
+      color_fa: newItem.value.color_fa,
+      year: newItem.value.year,
+      car_class: newItem.value.car_class,
+      model_id: newItem.value.model_id,
+      insurance_expiry: newItem.value.insurance_expiry,
+      inspection_expiry: newItem.value.inspection_expiry,
+      vin: newItem.value.vin,
+      owner_name: newItem.value.owner_name,
+      fuel_type: newItem.value.fuel_type,
+      plate_letter: newItem.value.license_plate_parts.letter
+    }
     const res = await apiFetch('/api/vehicles', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(newItem.value)
+      body: JSON.stringify(payload)
     })
     const data = await res.json().catch(() => ({}))
     if (!res.ok) {
@@ -476,17 +713,38 @@ async function createVehicle() {
 }
 
 async function updateVehicle() {
-  if (!editItem.value.driver_id || !editItem.value.license_plate) {
+  // Build license plate from parts if parts are shown
+  const licensePlate = editItem.value.showPlateParts
+    ? buildLicensePlate(editItem.value.license_plate_parts)
+    : editItem.value.license_plate
+
+  if (!editItem.value.driver_id || !licensePlate) {
     editModalError.value = 'راننده و پلاک الزامی است'
     return
   }
   saving.value = true
   editModalError.value = ''
   try {
+    const payload = {
+      driver_id: editItem.value.driver_id,
+      license_plate: licensePlate,
+      color: editItem.value.color,
+      color_fa: editItem.value.color_fa,
+      year: editItem.value.year,
+      car_class: editItem.value.car_class,
+      model_id: editItem.value.model_id,
+      is_active: editItem.value.is_active,
+      insurance_expiry: editItem.value.insurance_expiry,
+      inspection_expiry: editItem.value.inspection_expiry,
+      vin: editItem.value.vin,
+      owner_name: editItem.value.owner_name,
+      fuel_type: editItem.value.fuel_type,
+      plate_letter: editItem.value.license_plate_parts.letter
+    }
     const res = await apiFetch(`/api/vehicles/${editItem.value.id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(editItem.value)
+      body: JSON.stringify(payload)
     })
     const data = await res.json().catch(() => ({}))
     if (!res.ok) {

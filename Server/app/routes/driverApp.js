@@ -325,6 +325,12 @@ router.get(['/offers', '/offers/:id/stop-times'], handler(async (req, res) => {
   const {lat,lng}=driverPosition(req.query);
   if (!req.driver.is_verified) fail(409,'حساب راننده هنوز تأیید نشده است.');
   if (!req.driver.active_vehicle_id) fail(409,'در خودروهای من یک خودرو را فعال کنید.');
+  const occupied=await pool.query(`SELECT 1 FROM rides WHERE status IN ('accepted','arriving','arrived','in_progress')
+    AND (driver_id=$1 OR vehicle_id=$2) LIMIT 1`,[req.driver.id,req.driver.active_vehicle_id]);
+  if(occupied.rowCount){
+    if(id)fail(409,'پس از پایان سفر جاری، پیشنهادهای جدید نمایش داده می‌شوند.');
+    return res.json({vehicle_id:req.driver.active_vehicle_id,items:[],blocked:true});
+  }
   if(!id&&req.driver.active_class){
     const cached=await basket.nearby(req.driver.active_class,{lat,lng});
     if(cached)return res.json({vehicle_id:req.driver.active_vehicle_id,items:cached});

@@ -61,7 +61,7 @@ export const driverApi={
  sendMessage:(id:string,message:string)=>request<{message:TripMessage}>(`/trips/${encodeURIComponent(id)}/messages`,'POST',{message}),
  finance:()=>request<DriverFinance>('/finance'),
  reviews:(page:number)=>request<{tags:{tag:string;count:number}[];comments:{id:string;score:number;comment:string;created_at:string}[];has_more:boolean}>(`/reviews?page=${page}`),
- offers:(p:Coordinates)=>request<{vehicle_id:string;items:Offer[]}>(`/offers?lat=${p.lat}&lng=${p.lng}`),
+ offers:(p:Coordinates)=>request<{vehicle_id:string;items:Offer[];blocked?:boolean}>(`/offers?lat=${p.lat}&lng=${p.lng}`),
  stopTimes:(id:string,p:Coordinates)=>request<{minutes:(number|null)[];meters?:(number|null)[]}>(`/offers/${id}/stop-times?lat=${p.lat}&lng=${p.lng}`),
  accept:(id:string,vehicle_id:string,point:Coordinates)=>request<{ride:{id:string}}>(`/offers/${id}/accept`,'POST',{vehicle_id,...point}),
  addVehicle:(vehicle:unknown)=>request('/vehicles','POST',vehicle),
