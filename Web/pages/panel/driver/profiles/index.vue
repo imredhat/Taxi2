@@ -73,6 +73,7 @@
                     <th>امتیاز</th>
                     <th>سفرها</th>
                     <th>درآمد</th>
+                    <th>کیف پول (تومان)</th>
                     <th>گواهینامه</th>
                     <th>وضعیت</th>
                     <th>عملیات</th>
@@ -99,6 +100,7 @@
                     </td>
                     <td>{{ r.total_rides }}</td>
                     <td class="f-w-600">{{ r.total_earnings ? Number(r.total_earnings).toLocaleString('fa-IR') : '0' }}</td>
+                    <td class="f-w-600 text-nowrap">{{ formatWalletBalance(r.wallet_balance) }}</td>
                     <td dir="ltr">{{ r.license_number || '—' }}</td>
                     <td>
                       <span :class="r.is_verified ? 'bg-success' : 'bg-warning'" class="badge">
@@ -171,6 +173,7 @@
               <div class="col-md-4"><strong>امتیاز:</strong> {{ viewData.rating }}</div>
               <div class="col-md-4"><strong>سفرها:</strong> {{ viewData.total_rides }}</div>
               <div class="col-md-4"><strong>درآمد:</strong> {{ viewData.total_earnings ? Number(viewData.total_earnings).toLocaleString('fa-IR') : '0' }}</div>
+              <div class="col-md-4"><strong>کیف پول:</strong> {{ formatWalletBalance(viewData.wallet_balance) }} تومان</div>
               <div class="col-md-4"><strong>گواهینامه:</strong> {{ viewData.license_number || '—' }}</div>
               <div class="col-md-4"><strong>بیمه:</strong> {{ viewData.insurance_number || '—' }}</div>
               <div class="col-md-4"><strong>بانک:</strong> {{ viewData.bank_name || '—' }}</div>
@@ -221,6 +224,9 @@ let searchTimeout = null
 
 function statusLabel(s) { return { offline: 'آفلاین', online: 'آنلاین', busy: 'در سفر', break: 'استراحت' }[s] || s }
 function statusBadge(s) { return { offline: 'bg-secondary', online: 'bg-success', busy: 'bg-danger', break: 'bg-warning' }[s] || 'bg-secondary' }
+function formatWalletBalance(balance) {
+  return new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 1 }).format(Number(balance || 0) / 10)
+}
 function debounceSearch() { clearTimeout(searchTimeout); searchTimeout = setTimeout(() => fetchData(1), 500) }
 
 async function viewDriver(r) {

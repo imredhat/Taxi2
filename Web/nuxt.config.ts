@@ -1,11 +1,15 @@
 export default defineNuxtConfig({
   runtimeConfig: {
     paymentApiOrigin: 'http://127.0.0.1:3001',
+    cmsApiBase: process.env.NUXT_CMS_API_BASE || 'http://localhost:8080',
+    seoIndexable: process.env.NUXT_SEO_INDEXABLE === 'true',
     public: {
+      siteUrl: process.env.NUXT_PUBLIC_SITE_URL || 'https://pooyeshtak30.ir',
       weatherApiKey: process.env.NUXT_PUBLIC_WEATHER_API_KEY || ''
     }
   },
   modules: ['motion-v/nuxt'],
+  css: ['~/assets/css/cms.css', '~/assets/css/persian-picker.css'],
   experimental: {
     appManifest: false
   },
@@ -18,11 +22,12 @@ export default defineNuxtConfig({
         { name: 'keywords', content: 'پویش تاکسی, آژانس اینترنتی' }
       ],
       link: [
-        { rel: 'icon', type: 'image/png', href: '/assets/images/logo/favicon.png' }
+        { key: 'site-logo', rel: 'icon', type: 'image/png', sizes: '192x192', href: '/favicon.png' }
       ]
     }
   },
   nitro: {
+    compatibilityDate: '2026-09-19',
     devProxy: {
       '/api': {
         target: 'http://localhost:3001/api',
@@ -31,7 +36,7 @@ export default defineNuxtConfig({
     }
   },
   devServer: {
-    port: 3000,
+    port: 3003,
     host: 'localhost'
   }
 })

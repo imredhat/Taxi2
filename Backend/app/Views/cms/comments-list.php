@@ -1,0 +1,7 @@
+<?= $this->extend('cms/layout') ?>
+<?= $this->section('content') ?>
+<div class="page-heading"><div><span class="eyebrow">وبلاگ</span><h1>دیدگاه‌های وبلاگ</h1><p>دیدگاه جدید فقط پس از تأیید شما در سایت نمایش داده می‌شود. ایمیل‌ها عمومی نیستند.</p></div></div>
+<section class="panel table-panel"><div class="list-toolbar"><span><?= count($comments) ?> دیدگاه</span><label>وضعیت بررسی<select id="publication-filter"><option value="">همه موارد</option><?php foreach($statuses as $label): ?><option value="<?= esc($label,'attr') ?>"><?= esc($label) ?></option><?php endforeach ?></select></label></div><div class="table-scroll"><table id="comments-table" class="display cms-datatable"><thead><tr><th>شناسه</th><th>نویسنده و دیدگاه</th><th>وضعیت</th><th>مطلب</th><th>تاریخ ثبت (شمسی)</th><th>عملیات</th></tr></thead><tbody>
+<?php foreach($comments as $comment): ?><tr><td><?= (int)$comment['id'] ?></td><td class="title-cell"><strong><?= esc($comment['name']) ?></strong><small><?= esc(mb_substr($comment['body'],0,120)) ?></small></td><td><?= esc($statuses[$comment['status']]??$comment['status']) ?></td><td><?= esc($comment['post_title']) ?></td><td dir="ltr" data-order="<?= esc($comment['created_at'],'attr') ?>"><?= esc(\App\Libraries\AdminDate::format($comment['created_at'],true)) ?></td><td><a class="table-edit" href="/admin/blog/comments/<?= (int)$comment['id'] ?>">بررسی و تغییر وضعیت ←</a></td></tr><?php endforeach ?>
+</tbody></table></div></section>
+<?= $this->endSection() ?>

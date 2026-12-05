@@ -1,4 +1,10 @@
 node_modules/
 /.output/
 /.nuxt/
+/.nuxt-cms-check/
+/.output-cms-check/
+/.nuxt-*/
+/.output-*/
 .DS_Store
+
+.env

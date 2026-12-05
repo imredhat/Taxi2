@@ -20,6 +20,15 @@ router.post('/api/ride-requests/:id/fare-preview', verifyAdmin, handler(dispatch
 // Ride Locations
 router.get('/api/ride-locations', ctrl.getRideLocations);
 
+// Passenger Locations (admin panel)
+router.get('/api/passenger-locations', ctrl.getPassengerLocations);
+
+// Favorite Locations (admin panel)
+router.get('/api/favorite-locations', ctrl.getFavoriteLocations);
+router.post('/api/favorite-locations', ctrl.createFavoriteLocation);
+router.put('/api/favorite-locations/:id', ctrl.updateFavoriteLocation);
+router.delete('/api/favorite-locations/:id', ctrl.deleteFavoriteLocation);
+
 // Ride Stops
 router.get('/api/ride-stops', ctrl.getRideStops);
 router.post('/api/rides', ctrl.createRide);

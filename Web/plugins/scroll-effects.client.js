@@ -205,6 +205,6 @@ export default defineNuxtPlugin((nuxtApp) => {
     }
   }
 
-  nuxtApp.hook('app:mounted', initialise)
-  nuxtApp.hook('page:finish', initialise)
+  onNuxtReady(initialise)
+  nuxtApp.hook('page:finish', () => { if (!nuxtApp.isHydrating) initialise() })
 })

@@ -278,12 +278,41 @@ exports.getDriverProfiles = async (req, res) => {
     const conditions = [];
 
     let query = `
-      SELECT dp.id, dp.status, dp.rating, dp.total_rides, dp.total_earnings,
-             dp.is_verified, dp.license_number, dp.license_expiry,
-             dp.bank_name, dp.bank_account_number,
-             dp.created_at,
-             u.first_name, u.last_name, u.phone, u.email, u.avatar_url,
-             (SELECT dd.file_url FROM driver_documents dd WHERE dd.driver_id = dp.id AND dd.document_type = 'selfie' LIMIT 1) AS selfie_url
+      SELECT
+        dp.id,
+        dp.status,
+        dp.rating,
+        dp.is_verified,
+        dp.license_number,
+        dp.license_expiry,
+        dp.bank_name,
+        dp.bank_account_number,
+        dp.created_at,
+        u.first_name,
+        u.last_name,
+        u.phone,
+        u.email,
+        u.avatar_url,
+        (SELECT dd.file_url FROM driver_documents dd WHERE dd.driver_id = dp.id AND dd.document_type = 'selfie' LIMIT 1) AS selfie_url,
+        -- محاسبه تعداد سفرهای تکمیل شده
+        COALESCE((
+          SELECT COUNT(*)::int
+          FROM rides r
+          WHERE r.driver_id = dp.id AND r.status = 'completed'
+        ), 0) AS total_rides,
+        -- محاسبه مجموع درآمد (سهم راننده از revenue_shares)
+        COALESCE((
+          SELECT SUM(rs.driver_share)::text
+          FROM revenue_shares rs
+          JOIN rides r ON r.id = rs.ride_id
+          WHERE rs.driver_id = dp.id AND r.status = 'completed'
+        ), '0') AS total_earnings,
+        -- موجودی کیف پول
+        COALESCE((
+          SELECT w.balance::text
+          FROM wallets w
+          WHERE w.user_id = u.id AND w.is_active = true
+        ), '0') AS wallet_balance
       FROM driver_profiles dp
       LEFT JOIN users u ON dp.user_id = u.id
     `;
@@ -310,8 +339,13 @@ exports.getDriverById = async (req, res) => {
   try {
     const { id } = req.params;
     const result = await pool.query(`
-      SELECT dp.*, u.first_name, u.last_name, u.phone, u.email, u.avatar_url, u.gender, u.birth_date, u.national_code
-      FROM driver_profiles dp LEFT JOIN users u ON dp.user_id = u.id WHERE dp.id = $1
+      SELECT dp.*, u.first_name, u.last_name, u.phone, u.email, u.avatar_url, u.gender, u.birth_date, u.national_code,
+             COALESCE(w.balance, 0)::text AS wallet_balance,
+             COALESCE(w.frozen_balance, 0)::text AS wallet_frozen_balance
+      FROM driver_profiles dp
+      LEFT JOIN users u ON dp.user_id = u.id
+      LEFT JOIN wallets w ON w.user_id = u.id AND w.is_active = true
+      WHERE dp.id = $1
     `, [id]);
     if (!result.rowCount) return res.status(404).json({ error: 'Driver not found' });
     res.json(result.rows[0]);

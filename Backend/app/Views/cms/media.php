@@ -1,0 +1,6 @@
+<?= $this->extend('cms/layout') ?>
+<?= $this->section('content') ?>
+<div class="page-heading"><div><span class="eyebrow">رسانه‌های وب‌سایت</span><h1>تصاویر و فایل‌های گرافیکی</h1><p>JPG، PNG و WebP تا ۵ مگابایت؛ تصاویر به WebP تبدیل می‌شوند.</p></div></div>
+<section class="panel narrow-panel"><?php if($url=session()->getFlashdata('media_url')): ?><label>نشانی تصویر<input readonly dir="ltr" value="<?= esc($url,'attr') ?>"></label><img class="media-preview" src="<?= esc($url,'attr') ?>" alt="تصویر جدید"><?php endif ?><form method="post" action="/admin/upload" enctype="multipart/form-data" class="stack-form"><?= csrf_field() ?><label>انتخاب تصویر<input type="file" name="image" accept="image/jpeg,image/png,image/webp" required></label><button class="primary" type="submit">بارگذاری تصویر</button></form></section>
+<?php $images=glob(FCPATH.'media/*.webp') ?: []; rsort($images); ?><div class="media-grid"><?php foreach(array_slice($images,0,48) as $image): $url=base_url('media/'.basename($image)); ?><figure><img src="<?= esc($url,'attr') ?>" alt="رسانه بارگذاری‌شده" loading="lazy"><figcaption><input readonly dir="ltr" aria-label="نشانی تصویر" value="<?= esc($url,'attr') ?>"></figcaption></figure><?php endforeach ?></div>
+<?= $this->endSection() ?>

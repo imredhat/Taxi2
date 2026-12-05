@@ -5,6 +5,46 @@ const jwt = require('jsonwebtoken');
 const JWT_SECRET = process.env.JWT_SECRET || 'pooyesh_taxi_jwt_secret_2026';
 const JWT_EXPIRES = '24h';
 
+// Logout controller
+exports.logout = async (req, res) => {
+  // For JWT, logout is handled client-side by removing token
+  // This endpoint exists for future use (e.g., token blacklist)
+  return res.json({ message: 'Logged out successfully' })
+}
+
+// Session check controller — returns current user if valid
+exports.checkSession = async (req, res) => {
+  try {
+    const authHeader = req.headers.authorization
+    if (!authHeader?.startsWith('Bearer ')) {
+      return res.status(401).json({ error: 'No token provided' })
+    }
+    const token = authHeader.slice(7)
+    const decoded = jwt.verify(token, JWT_SECRET)
+
+    // Verify user still exists and is active
+    const result = await pool.query(
+      'SELECT id, role, first_name, last_name, phone, email, is_active, is_blocked FROM users WHERE id = $1',
+      [decoded.userId]
+    )
+    if (!result.rowCount) {
+      return res.status(401).json({ error: 'User not found' })
+    }
+    const user = result.rows[0]
+    if (!user.is_active || user.is_blocked) {
+      return res.status(401).json({ error: 'Account disabled' })
+    }
+
+    return res.json({ user: { ...decoded, ...user } })
+  } catch (err) {
+    if (err.name === 'TokenExpiredError' || err.name === 'JsonWebTokenError') {
+      return res.status(401).json({ error: 'Invalid or expired token' })
+    }
+    console.error('Check session error:', err)
+    return res.status(500).json({ error: 'Server error' })
+  }
+}
+
 // Login controller — returns JWT token for frontend routing
 exports.login = async (req, res) => {
   const { username, password } = req.body || {};

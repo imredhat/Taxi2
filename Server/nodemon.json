@@ -1,6 +1,10 @@
 {
-  "watch": ["app"],
-  "ignore": ["public/*"],
+  "watch": [
+    "app"
+  ],
+  "ignore": [
+    "public/*"
+  ],
   "ext": "js,json",
-  "exec": "node app/index.js"
+  "exec": "node"
 }

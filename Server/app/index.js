@@ -50,6 +50,8 @@ const rideRoutes = require('./routes/rides');
 const driverRoutes = require('./routes/drivers');
 const uploadRoutes = require('./routes/upload');
 const pricingRoutes = require('./routes/pricing');
+const adminDashboardRoutes = require('./routes/adminDashboard');
+app.use('/api/admin/modules', require('./routes/adminModules'));
 app.use('/', authRoutes);  // login is public
 app.use('/', otpRoutes);   // OTP is public (send + verify)
 
@@ -65,7 +67,7 @@ app.post('/api/payments/sep/callback/:id', handler(sepPayments.callback));
 app.use('/api/passenger', require('./routes/passenger'));
 app.use('/api/driver', require('./routes/driverApp'));
 
-app.use('/', verifyToken, verifyStaff, userRoutes, rideRoutes, driverRoutes, uploadRoutes, pricingRoutes);
+app.use('/', verifyToken, verifyStaff, userRoutes, rideRoutes, driverRoutes, uploadRoutes, pricingRoutes, adminDashboardRoutes);
 
 app.use((error, req, res, next) => {
   if(error.type==='entity.parse.failed')return res.status(400).json({error:'بدنه JSON معتبر نیست.'});
@@ -76,6 +78,14 @@ app.use((error, req, res, next) => {
 const server=require('node:http').createServer(app);
 require('./services/dispatchSocket')(server);
 require('./services/chatPush')();
+server.on('error', error => {
+  if (error.code === 'EADDRINUSE') {
+    console.error(`Port ${port} is already in use. Close the previous Server instance before running npm run dev again.`);
+  } else {
+    console.error('Server startup failed:', error.message);
+  }
+  process.exit(1);
+});
 server.listen(port, () => {
   console.log(`Server running on port ${port}`);
 });

@@ -1,0 +1,6 @@
+<?= $this->extend('cms/layout') ?>
+<?= $this->section('content') ?>
+<div class="page-heading"><div><span class="eyebrow">وبلاگ / دیدگاه‌ها</span><h1>بررسی دیدگاه</h1><p><?= esc($comment['post_title']) ?></p></div><a class="secondary button-link" href="/admin/blog/comments">بازگشت به دیدگاه‌ها</a></div>
+<section class="panel"><h2><?= esc($comment['name']) ?></h2><p>ایمیل (خصوصی): <bdi dir="ltr"><?= esc($comment['email']?:'—') ?></bdi></p><p>تاریخ ثبت (شمسی، به وقت تهران): <bdi dir="ltr"><?= esc(\App\Libraries\AdminDate::format($comment['created_at'],true)) ?></bdi></p><div class="comment-preview"><?= esc($comment['body']) ?></div></section>
+<form class="panel stack-form" method="post" action="/admin/blog/comments/<?= (int)$comment['id'] ?>"><?= csrf_field() ?><input type="hidden" name="revision" value="<?= (int)$comment['revision'] ?>"><label>وضعیت دیدگاه<select name="status" class="control"><?php foreach($statuses as $value=>$label): ?><option value="<?= esc($value,'attr') ?>" <?= $comment['status']===$value?'selected':'' ?>><?= esc($label) ?></option><?php endforeach ?></select></label><p>با رد کردن دیدگاه، نمایش عمومی آن متوقف می‌شود؛ متن برای بررسی بعدی باقی می‌ماند.</p><div><button class="primary" type="submit">ذخیره وضعیت</button></div></form>
+<?= $this->endSection() ?>

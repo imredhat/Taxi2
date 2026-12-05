@@ -102,7 +102,7 @@ const visiblePages = computed(() => {
 })
 function formatDate(d) { return d ? new Date(d).toLocaleDateString('fa-IR') : '—' }
 
-const items = ref([]); const loading = ref(false); const searchQuery = ref(''); const statusFilter = ref('')
+const items = ref([]); const loading = ref(false); const searchQuery = ref(String(useRoute().query.search || '')); const statusFilter = ref('')
 const currentPage = ref(1); const total = ref(0); const totalPages = ref(0)
 let searchTimeout = null
 

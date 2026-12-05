@@ -17,7 +17,23 @@
 
     <div class="row mb-3">
       <div class="col-md-4">
-        <input v-model="searchQuery" autocomplete="false" class="form-control" placeholder="جستجوی نام، تلفن، ایمیل..." type="search" @input="debounceSearch" />
+        <input
+          v-model="searchQuery"
+          :readonly="searchLocked"
+          autocomplete="off"
+          autocapitalize="off"
+          class="form-control"
+          data-1p-ignore
+          data-form-type="other"
+          data-lpignore="true"
+          name="admin-users-list-filter"
+          placeholder="جستجوی نام، تلفن، ایمیل..."
+          spellcheck="false"
+          type="search"
+          @focus="unlockSearch"
+          @input="debounceSearch"
+          @pointerdown="unlockSearch"
+        />
       </div>
       <div class="col-md-3">
         <select v-model="roleFilter" class="form-select" @change="fetchData(1)">
@@ -39,7 +55,7 @@
             <div v-else class="table-responsive">
               <table class="table align-middle">
                 <thead>
-                  <tr><th>#</th><th>نام</th><th>تلفن</th><th>ایمیل</th><th>نقش</th><th>وضعیت</th><th>تاریخ</th><th>عملیات</th></tr>
+                  <tr><th>#</th><th>نام</th><th>تلفن</th><th>موجودی کیف پول (تومان)</th><th>نقش</th><th>وضعیت</th><th>تاریخ</th><th>عملیات</th></tr>
                 </thead>
                 <tbody>
                   <tr v-for="(r,i) in items" :key="r.id">
@@ -51,15 +67,20 @@
                       </div>
                     </td>
                     <td dir="ltr">{{ r.phone }}</td>
-                    <td>{{ r.email || '—' }}</td>
+                    <td class="f-w-600 text-nowrap">{{ formatWalletBalance(r.wallet_balance) }}</td>
                     <td><span :class="roleBadge(r.role)" class="badge">{{ roleLabel(r.role) }}</span></td>
                     <td><span v-if="r.is_blocked" class="badge bg-danger">مسدود</span><span v-else-if="r.is_active" class="badge bg-success">فعال</span><span v-else class="badge bg-secondary">غیرفعال</span></td>
                     <td class="f-s-13 text-secondary">{{ formatDate(r.created_at) }}</td>
                     <td>
-                      <button class="btn btn-sm btn-outline-info b-r-22 me-1" @click="viewUser(r)"><i class="ti ti-eye f-s-14"></i></button>
-                      <button class="btn btn-sm btn-outline-primary b-r-22 me-1" @click="openModal(r)"><i class="ti ti-pencil f-s-14"></i></button>
-                      <button v-if="r.is_active&&!r.is_blocked" class="btn btn-sm btn-outline-warning b-r-22" @click="blockUser(r)"><i class="ti ti-ban f-s-14"></i></button>
-                      <button v-if="r.is_blocked" class="btn btn-sm btn-outline-success b-r-22" @click="unblockUser(r)"><i class="ti ti-check f-s-14"></i></button>
+                      <div class="d-flex gap-1 flex-wrap">
+                        <button class="btn btn-sm btn-outline-info b-r-22" @click="viewUserRides(r)" title="مشاهده سفرها">
+                          <i class="ti ti-map-pin f-s-14"></i>
+                        </button>
+                        <button class="btn btn-sm btn-outline-info b-r-22" @click="viewUser(r)"><i class="ti ti-eye f-s-14"></i></button>
+                        <button class="btn btn-sm btn-outline-primary b-r-22" @click="openModal(r)"><i class="ti ti-pencil f-s-14"></i></button>
+                        <button v-if="r.is_active&&!r.is_blocked" class="btn btn-sm btn-outline-warning b-r-22" @click="blockUser(r)"><i class="ti ti-ban f-s-14"></i></button>
+                        <button v-if="r.is_blocked" class="btn btn-sm btn-outline-success b-r-22" @click="unblockUser(r)"><i class="ti ti-check f-s-14"></i></button>
+                      </div>
                     </td>
                   </tr>
                 </tbody>
@@ -157,8 +178,12 @@ let bsViewModal = null; let bsEditModal = null
 
 const visiblePages = computed(() => { const pages = []; const s = Math.max(1, currentPage.value-2); const e = Math.min(totalPages.value, s+4); for (let i=s;i<=e;i++) pages.push(i); return pages })
 function formatDate(d) { return d ? new Date(d).toLocaleDateString('fa-IR') : '—' }
+function formatWalletBalance(balance) {
+  if (balance === null || balance === undefined) return 'کیف پول ایجاد نشده'
+  return new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 1 }).format(Number(balance) / 10)
+}
 
-const items = ref([]); const loading = ref(false); const searchQuery = ref(''); const roleFilter = ref('')
+const items = ref([]); const loading = ref(false); const searchQuery = ref(''); const searchLocked = ref(true); const roleFilter = ref('')
 const currentPage = ref(1); const total = ref(0); const totalPages = ref(0)
 const viewData = ref(null); const editItem = ref(null); const saving = ref(false)
 const form = ref({ first_name:'', last_name:'', phone:'', email:'', password:'', role:'passenger', gender:'', birth_date:'' })
@@ -166,6 +191,7 @@ let searchTimeout = null
 
 function roleLabel(r) { return {passenger:'مسافر',driver:'راننده',admin:'مدیر',support:'پشتیبانی',super_admin:'سوپر ادمین'}[r]||r }
 function roleBadge(r) { return {passenger:'bg-info',driver:'bg-primary',admin:'bg-warning',support:'bg-success',super_admin:'bg-danger'}[r]||'bg-secondary' }
+function unlockSearch() { searchLocked.value = false }
 function debounceSearch() { clearTimeout(searchTimeout); searchTimeout = setTimeout(()=>fetchData(1),500) }
 
 async function fetchData(page=1) {
@@ -177,6 +203,19 @@ async function fetchData(page=1) {
     const res = await apiFetch(`/api/users?${p}`); const data = await res.json()
     items.value=data.users||[]; total.value=data.total||0; currentPage.value=data.page||1; totalPages.value=Math.ceil(data.total/20)
   } catch(e){console.error(e)} finally{loading.value=false}
+}
+
+async function viewUserRides(r) {
+  try {
+    const res = await apiFetch(`/api/rides?search=${encodeURIComponent(r.phone || '')}&limit=50`)
+    const data = await res.json()
+    if (data.rides && data.rides.length > 0) {
+      // Open rides page with search pre-filled
+      window.open(`/panel/rides?search=${encodeURIComponent(r.phone || '')}`, '_blank')
+    } else {
+      alert('هیچ سفری برای این کاربر یافت نشد')
+    }
+  } catch(e){console.error(e); alert('خطا در دریافت سفرها')}
 }
 
 async function viewUser(r) {

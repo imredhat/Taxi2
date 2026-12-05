@@ -1,5 +1,51 @@
 const pool = require('../models/db');
 
+// ─── PASSENGER LOCATIONS (موقعیت مسافران) ───────────────────────
+exports.getPassengerLocations = async (req, res) => {
+  try {
+    const { page = 1, limit = 50, search } = req.query;
+    const offset = (page - 1) * limit;
+    const params = [];
+    const conditions = [];
+
+    let query = `
+      SELECT pl.id, pl.passenger_id, pl.updated_at,
+             ST_Y(pl.location::geometry) AS lat, ST_X(pl.location::geometry) AS lng,
+             u.first_name, u.last_name, u.phone
+      FROM passenger_locations pl
+      JOIN users u ON u.id = pl.passenger_id
+    `;
+    let countQuery = `SELECT COUNT(*) FROM passenger_locations pl JOIN users u ON u.id = pl.passenger_id`;
+
+    if (search) {
+      params.push(`%${search}%`);
+      conditions.push(`(u.first_name ILIKE $${params.length} OR u.last_name ILIKE $${params.length} OR u.phone ILIKE $${params.length})`);
+    }
+
+    if (conditions.length) {
+      const where = ' WHERE ' + conditions.join(' AND ');
+      query += where;
+      countQuery += where;
+    }
+
+    query += ` ORDER BY pl.updated_at DESC`;
+    params.push(limit);
+    query += ` LIMIT $${params.length}`;
+    params.push(offset);
+    query += ` OFFSET $${params.length}`;
+
+    const [result, countResult] = await Promise.all([
+      pool.query(query, params),
+      pool.query(countQuery, params.slice(0, -2))
+    ]);
+
+    res.json({ locations: result.rows, total: parseInt(countResult.rows[0].count), page: parseInt(page), limit: parseInt(limit) });
+  } catch (err) {
+    console.error('Get passenger locations error:', err);
+    res.status(500).json({ error: 'Server error' });
+  }
+};
+
 // ─── RIDES (لیست سفرها) ───────────────────────────────
 exports.getRides = async (req, res) => {
   try {
@@ -21,7 +67,13 @@ exports.getRides = async (req, res) => {
       LEFT JOIN users u2 ON dp.user_id = u2.id
     `;
 
-    let countQuery = `SELECT COUNT(*) FROM rides r`;
+    let countQuery = `
+      SELECT COUNT(*)
+      FROM rides r
+      LEFT JOIN users u1 ON r.passenger_id = u1.id
+      LEFT JOIN driver_profiles dp ON r.driver_id = dp.id
+      LEFT JOIN users u2 ON dp.user_id = u2.id
+    `;
 
     if (status) {
       params.push(status);
@@ -178,6 +230,103 @@ exports.getRideLocations = async (req, res) => {
     res.json({ locations: result.rows, total: parseInt(countResult.rows[0].count), page: parseInt(page), limit: parseInt(limit) });
   } catch (err) {
     console.error('Get ride locations error:', err);
+    res.status(500).json({ error: 'Server error' });
+  }
+};
+
+// ─── FAVORITE LOCATIONS (م.Entities مورد علاقه) ──────────────
+exports.getFavoriteLocations = async (req, res) => {
+  try {
+    const { search, page = 1, limit = 50 } = req.query;
+    const offset = (page - 1) * limit;
+    const params = [];
+    const conditions = [];
+
+    let query = `
+      SELECT fl.id, fl.user_id, fl.name, fl.name_fa, fl.address, fl.created_at,
+             ST_Y(fl.location::geometry) AS lat, ST_X(fl.location::geometry) AS lng,
+             u.first_name, u.last_name, u.phone
+      FROM favorite_locations fl
+      LEFT JOIN users u ON u.id = fl.user_id
+    `;
+    let countQuery = `SELECT COUNT(*) FROM favorite_locations fl LEFT JOIN users u ON u.id = fl.user_id`;
+
+    if (search) {
+      params.push(`%${search}%`);
+      conditions.push(`(fl.name ILIKE $${params.length} OR fl.name_fa ILIKE $${params.length} OR fl.address ILIKE $${params.length} OR u.first_name ILIKE $${params.length} OR u.last_name ILIKE $${params.length} OR u.phone ILIKE $${params.length})`);
+    }
+
+    if (conditions.length) {
+      const where = ' WHERE ' + conditions.join(' AND ');
+      query += where;
+      countQuery += where;
+    }
+
+    query += ` ORDER BY fl.created_at DESC`;
+    params.push(limit);
+    query += ` LIMIT $${params.length}`;
+    params.push(offset);
+    query += ` OFFSET $${params.length}`;
+
+    const [result, countResult] = await Promise.all([
+      pool.query(query, params),
+      pool.query(countQuery, params.slice(0, -2))
+    ]);
+
+    res.json({ favorites: result.rows, total: parseInt(countResult.rows[0].count), page: parseInt(page), limit: parseInt(limit) });
+  } catch (err) {
+    console.error('Get favorite locations error:', err);
+    res.status(500).json({ error: 'Server error' });
+  }
+};
+
+exports.createFavoriteLocation = async (req, res) => {
+  try {
+    const { user_id, name, name_fa, address, lat, lng } = req.body;
+    if (!user_id || !name || !address || !Number.isFinite(Number(lat)) || !Number.isFinite(Number(lng)))
+      return res.status(400).json({ error: 'کاربر، نام، آدرس و مختصات معتبر الزامی است' });
+    const result = await pool.query(
+      `INSERT INTO favorite_locations (user_id, name, name_fa, address, location)
+       VALUES ($1, $2, $3, $4, ST_SetSRID(ST_MakePoint($5, $6), 4326)::geography)
+       RETURNING id, user_id, name, name_fa, address, created_at, ST_Y(location::geometry) AS lat, ST_X(location::geometry) AS lng`,
+      [user_id, name, name_fa || null, address, Number(lng), Number(lat)]
+    );
+    res.status(201).json(result.rows[0]);
+  } catch (err) {
+    console.error('Create favorite location error:', err);
+    res.status(500).json({ error: 'Server error' });
+  }
+};
+
+exports.updateFavoriteLocation = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { name, name_fa, address, lat, lng } = req.body;
+    const result = await pool.query(
+      `UPDATE favorite_locations SET
+         name = COALESCE($1, name), name_fa = COALESCE($2, name_fa), address = COALESCE($3, address),
+         location = CASE WHEN $4::float IS NOT NULL AND $5::float IS NOT NULL
+                         THEN ST_SetSRID(ST_MakePoint($5, $4), 4326)::geography ELSE location END,
+         created_at = created_at
+       WHERE id = $6
+       RETURNING id, user_id, name, name_fa, address, created_at, ST_Y(location::geometry) AS lat, ST_X(location::geometry) AS lng`,
+      [name, name_fa, address, lat !== undefined ? Number(lat) : null, lng !== undefined ? Number(lng) : null, id]
+    );
+    if (result.rowCount === 0) return res.status(404).json({ error: 'Not found' });
+    res.json(result.rows[0]);
+  } catch (err) {
+    console.error('Update favorite location error:', err);
+    res.status(500).json({ error: 'Server error' });
+  }
+};
+
+exports.deleteFavoriteLocation = async (req, res) => {
+  try {
+    const result = await pool.query('DELETE FROM favorite_locations WHERE id = $1 RETURNING id', [req.params.id]);
+    if (result.rowCount === 0) return res.status(404).json({ error: 'Not found' });
+    res.status(204).end();
+  } catch (err) {
+    console.error('Delete favorite location error:', err);
     res.status(500).json({ error: 'Server error' });
   }
 };

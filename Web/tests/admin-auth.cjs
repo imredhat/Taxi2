@@ -19,4 +19,5 @@ saved.clear();saved.set('admin_token',token('admin',1));assert.equal(guard({path
 for(const route of ['/','/login','/home','/panel-other'])assert.equal(guard({path:route}),undefined);
 context.process.client=false;assert.equal(guard({path:'/panel'}),undefined);
 assert.equal(fs.existsSync(path.join(root,'pages/login.vue')),true);
+assert.ok(!/alias\s*:\s*\[[^\]]*['"]\/login['"]/.test(fs.readFileSync(path.join(root,'pages/index.vue'),'utf8')),'Homepage must not shadow the standalone login route');
 console.log('Admin roles, session isolation, expiration, login route and migration checks passed');

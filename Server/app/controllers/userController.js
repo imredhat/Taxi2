@@ -6,21 +6,27 @@ exports.getUsers = async (req, res) => {
     const { role, search, page = 1, limit = 20 } = req.query;
     const offset = (page - 1) * limit;
 
-    let query = 'SELECT id, role, phone, email, first_name, last_name, is_active, is_blocked, last_login_at, created_at FROM users';
-    let countQuery = 'SELECT COUNT(*) FROM users';
+    let query = `
+      SELECT u.id, u.role, u.phone, u.email, u.first_name, u.last_name,
+             u.is_active, u.is_blocked, u.last_login_at, u.created_at,
+             w.balance::text AS wallet_balance
+      FROM users u
+      LEFT JOIN wallets w ON w.user_id = u.id
+    `;
+    let countQuery = 'SELECT COUNT(*) FROM users u';
     const conditions = [];
     const params = [];
 
     if (role) {
       params.push(role);
-      conditions.push(`role = $${params.length}`);
+      conditions.push(`u.role = $${params.length}`);
     } else {
-      conditions.push(`role != 'driver'`);
+      conditions.push(`u.role != 'driver'`);
     }
 
     if (search) {
       params.push(`%${search}%`);
-      conditions.push(`(first_name ILIKE $${params.length} OR last_name ILIKE $${params.length} OR phone ILIKE $${params.length} OR email ILIKE $${params.length})`);
+      conditions.push(`(u.first_name ILIKE $${params.length} OR u.last_name ILIKE $${params.length} OR u.phone ILIKE $${params.length} OR u.email ILIKE $${params.length})`);
     }
 
     if (conditions.length > 0) {
@@ -29,7 +35,7 @@ exports.getUsers = async (req, res) => {
       countQuery += where;
     }
 
-    query += ' ORDER BY created_at DESC';
+    query += ' ORDER BY u.created_at DESC';
     params.push(limit);
     query += ` LIMIT $${params.length}`;
     params.push(offset);

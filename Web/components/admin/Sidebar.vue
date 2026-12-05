@@ -99,6 +99,17 @@
           </ul>
         </li>
 
+        <!-- مقررات و رزرو سرویس -->
+        <li>
+          <a :class="{ 'active': isActive('/panel/service-booking/price-list') }" @click="toggleMenu('service-booking-menu')" href="#service-booking-menu" aria-expanded="false" data-bs-toggle="collapse">
+            <i class="iconoir-file-text"></i>
+            مقررات و رزرو سرویس
+          </a>
+          <ul :class="{ 'show': openMenus.has('service-booking-menu'), 'collapse': true }" id="service-booking-menu">
+            <li><a :class="{ 'active': isActive('/panel/service-booking/price-list') }" @click="linkClick('/panel/service-booking/price-list')" href="/panel/service-booking/price-list">لیست قیمت</a></li>
+          </ul>
+        </li>
+
         <!-- پشتیبانی -->
         <li>
           <a :class="{ 'active': isActive('/panel/support-tickets') }" @click="toggleMenu('support-menu')" href="#support-menu" aria-expanded="false" data-bs-toggle="collapse">
@@ -195,7 +206,7 @@ function submenuContainsActive(id) {
 // Initialize open menus based on current route
 onMounted(() => {
   // Open any submenu that contains the active route
-  const submenuIds = ['rides-menu','drivers-menu','passengers-menu','finance-menu','pricing-menu','support-menu','marketing-menu','cms-menu','settings-menu','reports-menu']
+  const submenuIds = ['rides-menu','drivers-menu','passengers-menu','finance-menu','pricing-menu','support-menu','marketing-menu','cms-menu','settings-menu','reports-menu','service-booking-menu']
   submenuIds.forEach(id => {
     if (submenuContainsActive(id)) {
       openMenus.value.add(id)

@@ -1,0 +1,884 @@
+{
+  "header-menu": {
+    "title": "منو و زیرمنوها",
+    "group": "header",
+    "document": "navigation",
+    "fields": [
+      "copy.button-006",
+      "copy.span-007",
+      "primary",
+      "secondary",
+      "regulations"
+    ]
+  },
+  "header-logo": {
+    "title": "لوگوی سراسری سایت و نام برند",
+    "group": "header",
+    "document": "navigation",
+    "fields": [
+      "attrs.field-002",
+      "attrs.field-003",
+      "copy.strong-001",
+      "copy.small-002",
+      "logo"
+    ]
+  },
+  "header-links": {
+    "title": "ورود همکاران و رزرو تلفنی",
+    "group": "header",
+    "document": "navigation",
+    "fields": [
+      "copy.button-012",
+      "attrs.field-011",
+      "copy.a-013",
+      "attrs.field-012",
+      "partnerLoginUrl"
+    ]
+  },
+  "hero-slides": {
+    "title": "اسلایدهای هیرو",
+    "group": "header",
+    "document": "homepage",
+    "fields": [
+      "copy.div-002",
+      "attrs.field-003",
+      "copy.a-003",
+      "attrs.field-004",
+      "copy.a-004",
+      "copy.span-005",
+      "attrs.field-005",
+      "copy.span-006",
+      "copy.span-007",
+      "copy.span-008",
+      "attrs.field-009",
+      "copy.button-020",
+      "attrs.field-010",
+      "copy.button-021",
+      "copy.span-015",
+      "copy.strong-016",
+      "copy.small-017",
+      "copy.strong-018",
+      "copy.small-019",
+      "slides",
+      "visibility.top"
+    ]
+  },
+  "hero-form": {
+    "title": "فرم روی هیرو",
+    "group": "header",
+    "document": "homepage",
+    "fields": [
+      "attrs.field-006",
+      "copy.div-009",
+      "copy.span-010",
+      "copy.small-011",
+      "attrs.field-007",
+      "copy.small-012",
+      "attrs.field-008",
+      "copy.button-013",
+      "copy.span-014"
+    ]
+  },
+  "hero-stats": {
+    "title": "۴ آمار زیر هیرو",
+    "group": "header",
+    "document": "homepage",
+    "fields": [
+      "copy.strong-022",
+      "copy.span-023",
+      "copy.strong-024",
+      "copy.span-025",
+      "copy.strong-026",
+      "copy.span-027",
+      "copy.strong-028",
+      "copy.span-029"
+    ]
+  },
+  "home-services": {
+    "title": "سکشن خدمات",
+    "group": "home",
+    "document": "homepage",
+    "fields": [
+      "visibility.services",
+      "copy.span-030",
+      "copy.h2-031",
+      "copy.h2-032",
+      "copy.p-033",
+      "copy.span-034",
+      "copy.h3-035",
+      "copy.p-036",
+      "copy.span-037",
+      "copy.h3-038",
+      "copy.p-039",
+      "copy.span-040",
+      "copy.span-041",
+      "copy.h3-042",
+      "copy.p-043",
+      "attrs.field-011",
+      "copy.a-044",
+      "copy.span-045",
+      "copy.span-046",
+      "copy.h3-047",
+      "copy.p-048",
+      "copy.span-049",
+      "copy.small-050",
+      "copy.span-051",
+      "copy.small-052"
+    ]
+  },
+  "home-fleet": {
+    "title": "سکشن ناوگان",
+    "group": "home",
+    "document": "homepage",
+    "fields": [
+      "visibility.fleet",
+      "copy.span-053",
+      "copy.h2-054",
+      "copy.h2-055",
+      "copy.p-056",
+      "copy.div-057",
+      "copy.span-058",
+      "copy.h3-059",
+      "copy.p-060",
+      "copy.li-061",
+      "copy.li-062",
+      "copy.li-063",
+      "copy.div-064",
+      "copy.span-065",
+      "copy.h3-066",
+      "copy.p-067",
+      "copy.li-068",
+      "copy.li-069",
+      "copy.li-070"
+    ]
+  },
+  "home-how": {
+    "title": "مراحل رزرو سفر",
+    "group": "home",
+    "document": "homepage",
+    "fields": [
+      "visibility.how",
+      "copy.span-071",
+      "copy.h2-072",
+      "copy.p-073",
+      "copy.span-074",
+      "copy.h3-075",
+      "copy.p-076",
+      "copy.span-077",
+      "copy.h3-078",
+      "copy.p-079",
+      "copy.span-080",
+      "copy.h3-081",
+      "copy.p-082"
+    ]
+  },
+  "home-support": {
+    "title": "دعوت به رزرو و پشتیبانی",
+    "group": "home",
+    "document": "homepage",
+    "fields": [
+      "visibility.support",
+      "copy.span-083",
+      "copy.h2-084",
+      "copy.h2-085",
+      "copy.p-086",
+      "attrs.field-012",
+      "copy.a-087",
+      "attrs.field-013",
+      "copy.a-088"
+    ]
+  },
+  "home-about": {
+    "title": "معرفی پویش تاکسی",
+    "group": "home",
+    "document": "home-sections",
+    "fields": [
+      "visibility.about",
+      "copy.span-001",
+      "copy.h2-002",
+      "copy.h2-003",
+      "copy.p-004",
+      "attrs.field-001",
+      "copy.a-005",
+      "copy.p-006",
+      "copy.p-007",
+      "copy.p-008"
+    ]
+  },
+  "home-all-vehicles": {
+    "title": "پکیج‌های پویش تاکسی",
+    "group": "home",
+    "document": "home-sections",
+    "fields": [
+      "visibility.all-vehicles",
+      "copy.span-009",
+      "copy.h2-010",
+      "copy.p-011",
+      "attrs.field-002",
+      "copy.figcaption-012",
+      "attrs.field-003",
+      "copy.a-013",
+      "copy.summary-014",
+      "copy.a-015",
+      "copy.span-016",
+      "copy.h3-017",
+      "copy.p-018",
+      "copy.p-019",
+      "copy.p-020",
+      "packageGroups"
+    ]
+  },
+  "home-reasons": {
+    "title": "دلایل انتخاب پویش",
+    "group": "home",
+    "document": "home-sections",
+    "fields": [
+      "visibility.reasons",
+      "copy.span-021",
+      "copy.h2-022",
+      "reasons"
+    ]
+  },
+  "home-pricing": {
+    "title": "جدول محاسبه کرایه",
+    "group": "home",
+    "document": "home-sections",
+    "fields": [
+      "visibility.pricing",
+      "copy.span-023",
+      "copy.h2-024",
+      "copy.p-025",
+      "copy.a-026",
+      "copy.p-027",
+      "copy.strong-028",
+      "copy.p-029",
+      "tariffLabels",
+      "tariffs"
+    ]
+  },
+  "home-testimonials": {
+    "title": "نظرات مشتریان",
+    "group": "home",
+    "document": "home-sections",
+    "fields": [
+      "visibility.testimonials",
+      "copy.span-030",
+      "copy.h2-031",
+      "attrs.field-004",
+      "attrs.field-005",
+      "copy.span-032",
+      "copy.small-033",
+      "attrs.field-006",
+      "copy.button-034",
+      "attrs.field-007",
+      "copy.button-035",
+      "reviews"
+    ]
+  },
+  "home-cooperation": {
+    "title": "همکاری با رانندگان",
+    "group": "home",
+    "document": "home-sections",
+    "fields": [
+      "visibility.cooperation",
+      "copy.span-039",
+      "copy.h2-040",
+      "copy.p-041",
+      "copy.a-042"
+    ]
+  },
+  "home-blog": {
+    "title": "ویترین وبلاگ در صفحه اصلی",
+    "group": "home",
+    "document": "home-sections",
+    "fields": [
+      "visibility.blog",
+      "copy.span-043",
+      "copy.h2-044",
+      "copy.span-045",
+      "copy.small-046",
+      "copy.span-047",
+      "postImages"
+    ]
+  },
+  "home-trip-stats": {
+    "title": "آمار سفرها و مسافت",
+    "group": "home",
+    "document": "home-sections",
+    "fields": [
+      "copy.h3-037",
+      "stats",
+      "copy.p-038"
+    ]
+  },
+  "fleet-cars": {
+    "title": "خودروها و تصاویر پکیج‌ها",
+    "group": "fleet",
+    "document": "vehicles",
+    "fields": [
+      "vehicles",
+      "vehiclePhotos"
+    ]
+  },
+  "fleet-options": {
+    "title": "گزینه‌های انتخاب خودرو در فرم",
+    "group": "fleet",
+    "document": "vehicles",
+    "fields": [
+      "vehicleOptions"
+    ]
+  },
+  "booking-fields": {
+    "title": "فیلدها و راهنمای فرم رزرو",
+    "group": "booking",
+    "document": "booking-form",
+    "fields": [
+      "copy",
+      "attrs"
+    ]
+  },
+  "about-experience": {
+    "title": "نوار تجربه و گستره خدمات",
+    "group": "about",
+    "document": "about",
+    "fields": [
+      "copy.strong-010",
+      "copy.span-011",
+      "copy.p-012",
+      "copy.p-013",
+      "copy.strong-014",
+      "copy.span-015"
+    ]
+  },
+  "about-hero": {
+    "title": "سربرگ درباره ما",
+    "group": "about",
+    "document": "about",
+    "fields": [
+      "visibility.top",
+      "attrs.field-002",
+      "attrs.field-003",
+      "attrs.field-004",
+      "attrs.field-005",
+      "copy.NuxtLink-002",
+      "copy.span-003",
+      "copy.span-004",
+      "copy.span-005",
+      "copy.h1-006",
+      "copy.p-007",
+      "attrs.field-006",
+      "copy.a-008",
+      "copy.span-009"
+    ]
+  },
+  "about-intro": {
+    "title": "معرفی و تجربه مجموعه",
+    "group": "about",
+    "document": "about",
+    "fields": [
+      "visibility.about-content",
+      "copy.span-016",
+      "copy.h2-017",
+      "copy.h2-018",
+      "copy.p-019",
+      "copy.p-020",
+      "copy.p-021",
+      "attrs.field-007",
+      "copy.NuxtLink-022"
+    ]
+  },
+  "about-purpose": {
+    "title": "هدف و فلسفه نام",
+    "group": "about",
+    "document": "about",
+    "fields": [
+      "copy.span-023",
+      "copy.h2-024",
+      "copy.h2-025",
+      "copy.p-026",
+      "copy.li-027",
+      "copy.li-028",
+      "copy.li-029",
+      "copy.li-030"
+    ]
+  },
+  "about-identity": {
+    "title": "هویت و نشان برند",
+    "group": "about",
+    "document": "about",
+    "fields": [
+      "copy.span-031",
+      "copy.h2-032",
+      "copy.h2-033",
+      "copy.dt-034",
+      "copy.dd-035",
+      "copy.dt-036",
+      "copy.span-037",
+      "copy.dd-038",
+      "copy.dt-039",
+      "copy.dd-040",
+      "attrs.field-009",
+      "attrs.field-008",
+      "copy.figcaption-041",
+      "copy.li-042",
+      "copy.li-043",
+      "copy.li-044"
+    ]
+  },
+  "about-slogan": {
+    "title": "شعارهای برند",
+    "group": "about",
+    "document": "about",
+    "fields": [
+      "copy.span-045",
+      "copy.h2-046",
+      "slogan"
+    ]
+  },
+  "about-innovation": {
+    "title": "نوآوری‌ها",
+    "group": "about",
+    "document": "about",
+    "fields": [
+      "attrs.field-010",
+      "attrs.field-011",
+      "copy.span-047",
+      "copy.h2-048",
+      "innovation"
+    ]
+  },
+  "about-quote": {
+    "title": "پیام مجموعه",
+    "group": "about",
+    "document": "about",
+    "fields": [
+      "copy.blockquote-049",
+      "attrs.field-012",
+      "copy.a-050"
+    ]
+  },
+  "about-benefits": {
+    "title": "مزایای انتخاب پویش",
+    "group": "about",
+    "document": "about",
+    "fields": [
+      "copy.span-051",
+      "copy.h2-052",
+      "copy.p-053",
+      "copy.span-054",
+      "benefits"
+    ]
+  },
+  "about-contact": {
+    "title": "دعوت به تماس",
+    "group": "about",
+    "document": "about",
+    "fields": [
+      "copy.span-055",
+      "copy.h2-056",
+      "copy.p-057",
+      "attrs.field-013",
+      "copy.a-058",
+      "attrs.field-014",
+      "copy.a-059",
+      "attrs.field-015",
+      "copy.NuxtLink-060"
+    ]
+  },
+  "contact-hero": {
+    "title": "سربرگ تماس با ما",
+    "group": "contact",
+    "document": "contact",
+    "fields": [
+      "visibility.top",
+      "attrs.field-002",
+      "attrs.field-003",
+      "attrs.field-004",
+      "attrs.field-005",
+      "copy.NuxtLink-002",
+      "copy.span-003",
+      "copy.span-004",
+      "copy.span-005",
+      "copy.h1-006",
+      "copy.p-007",
+      "attrs.field-006",
+      "copy.a-008",
+      "copy.span-009"
+    ]
+  },
+  "contact-details": {
+    "title": "اطلاعات و راه‌های تماس",
+    "group": "contact",
+    "document": "contact",
+    "fields": [
+      "visibility.contact-content",
+      "copy.span-010",
+      "copy.h2-011",
+      "copy.h2-012",
+      "copy.p-013",
+      "copy.dt-014",
+      "attrs.field-007",
+      "copy.a-015",
+      "copy.small-016",
+      "copy.dt-017",
+      "attrs.field-008",
+      "copy.a-018",
+      "copy.small-019",
+      "copy.dt-020",
+      "copy.dd-021",
+      "copy.small-022",
+      "copy.dt-023",
+      "attrs.field-009",
+      "copy.a-024",
+      "copy.dt-025",
+      "attrs.field-010",
+      "copy.a-026",
+      "copy.dt-027",
+      "copy.span-028",
+      "attrs.field-011",
+      "copy.a-029",
+      "attrs.field-012",
+      "copy.a-030",
+      "attrs.field-013",
+      "copy.a-031"
+    ]
+  },
+  "contact-forms": {
+    "title": "فرم پیام و امتیازدهی",
+    "group": "contact",
+    "document": "contact",
+    "fields": [
+      "copy.span-032",
+      "copy.h2-033",
+      "copy.h2-034",
+      "copy.p-035",
+      "attrs.field-014",
+      "copy.NuxtLink-036",
+      "copy.strong-037",
+      "copy.p-038",
+      "attrs.field-015",
+      "copy.a-039",
+      "attrs.field-016",
+      "copy.button-040",
+      "copy.button-041",
+      "copy.h3-042",
+      "copy.label-043",
+      "copy.label-044",
+      "copy.option-045",
+      "copy.option-046",
+      "copy.option-047",
+      "copy.label-048",
+      "copy.label-049",
+      "attrs.field-017",
+      "copy.label-050",
+      "copy.button-051",
+      "copy.p-052",
+      "copy.strong-053",
+      "copy.h3-055",
+      "copy.p-056",
+      "copy.legend-057",
+      "copy.span-058",
+      "copy.label-059",
+      "copy.p-060",
+      "copy.label-061",
+      "copy.label-062",
+      "copy.button-063",
+      "copy.strong-064",
+      "copy.p-066",
+      "ratingFields"
+    ]
+  },
+  "contact-community": {
+    "title": "شبکه‌ها و مزایای همراهی",
+    "group": "contact",
+    "document": "contact",
+    "fields": [
+      "copy.span-067",
+      "copy.h2-068",
+      "copy.h2-069",
+      "copy.p-070",
+      "copy.p-071",
+      "attrs.field-018",
+      "copy.a-072",
+      "attrs.field-019",
+      "copy.a-073",
+      "attrs.field-020",
+      "copy.a-074",
+      "attrs.field-021",
+      "copy.span-075",
+      "communityBenefits"
+    ]
+  },
+  "booking-hero": {
+    "title": "سربرگ صفحه رزرو",
+    "group": "booking",
+    "document": "booking",
+    "fields": [
+      "visibility.top",
+      "attrs.field-002",
+      "attrs.field-003",
+      "attrs.field-004",
+      "attrs.field-005",
+      "copy.NuxtLink-002",
+      "copy.span-003",
+      "copy.span-004",
+      "copy.span-005",
+      "copy.h1-006",
+      "copy.h1-007",
+      "copy.em-008",
+      "copy.p-009",
+      "attrs.field-006",
+      "copy.a-010",
+      "copy.span-011",
+      "attrs.field-007",
+      "copy.span-012",
+      "copy.span-013",
+      "copy.small-014",
+      "copy.strong-015",
+      "copy.span-016",
+      "copy.small-017",
+      "copy.strong-018",
+      "copy.span-019",
+      "copy.span-020",
+      "copy.span-021",
+      "copy.span-022"
+    ]
+  },
+  "booking-guide": {
+    "title": "راهنمای ثبت سفر",
+    "group": "booking",
+    "document": "booking",
+    "fields": [
+      "visibility.trip-start",
+      "copy.span-023",
+      "copy.h2-024",
+      "copy.h2-025",
+      "copy.p-026",
+      "copy.strong-027",
+      "copy.span-028",
+      "copy.strong-029",
+      "copy.span-030",
+      "copy.strong-031",
+      "copy.span-032",
+      "copy.span-033",
+      "attrs.field-008",
+      "copy.a-034",
+      "copy.small-035",
+      "attrs.field-009",
+      "copy.NuxtLink-036",
+      "attrs.field-010",
+      "copy.NuxtLink-037"
+    ]
+  },
+  "booking-preparation": {
+    "title": "نکات پیش از درخواست",
+    "group": "booking",
+    "document": "booking",
+    "fields": [
+      "copy.span-038",
+      "copy.h2-039",
+      "copy.p-040",
+      "copy.dt-041",
+      "copy.dd-042",
+      "copy.dt-043",
+      "copy.dd-044",
+      "copy.dt-045",
+      "copy.dd-046"
+    ]
+  },
+  "booking-contact": {
+    "title": "هماهنگی تلفنی",
+    "group": "booking",
+    "document": "booking",
+    "fields": [
+      "copy.span-047",
+      "copy.h2-048",
+      "copy.p-049",
+      "attrs.field-011",
+      "copy.a-050",
+      "attrs.field-012",
+      "copy.a-051",
+      "attrs.field-013",
+      "copy.NuxtLink-052"
+    ]
+  },
+  "footer-brand": {
+    "title": "معرفی و شبکه‌های اجتماعی",
+    "group": "footer",
+    "document": "footer",
+    "fields": [
+      "copy.strong-002",
+      "copy.small-003",
+      "copy.p-004",
+      "copy.p-005",
+      "copy.p-006",
+      "copy.strong-007",
+      "attrs.field-001",
+      "copy.a-008",
+      "attrs.field-002",
+      "copy.a-009"
+    ]
+  },
+  "footer-services": {
+    "title": "لینک‌های خدمات",
+    "group": "footer",
+    "document": "footer",
+    "fields": [
+      "copy.h3-010",
+      "copy.a-011",
+      "copy.a-012",
+      "copy.a-013"
+    ]
+  },
+  "footer-links": {
+    "title": "لینک‌های مفید و رویدادها",
+    "group": "footer",
+    "document": "footer",
+    "fields": [
+      "copy.h3-014",
+      "attrs.field-003",
+      "copy.NuxtLink-015",
+      "attrs.field-004",
+      "copy.NuxtLink-016",
+      "attrs.field-005",
+      "copy.NuxtLink-017",
+      "copy.h3-018",
+      "attrs.field-006",
+      "copy.a-019",
+      "usefulLinks",
+      "roadLinks"
+    ]
+  },
+  "footer-contact": {
+    "title": "اطلاعات تماس فوتر",
+    "group": "footer",
+    "document": "footer",
+    "fields": [
+      "copy.h3-020",
+      "copy.p-021",
+      "attrs.field-007",
+      "copy.a-022",
+      "attrs.field-008",
+      "copy.a-023",
+      "attrs.field-009",
+      "copy.a-024",
+      "attrs.field-010",
+      "copy.a-025",
+      "copy.span-026",
+      "copy.span-027",
+      "copy.a-028",
+      "copy.a-029"
+    ]
+  },
+  "footer-bottom": {
+    "title": "کپی‌رایت و ورود همکاران",
+    "group": "footer",
+    "document": "footer",
+    "fields": [
+      "copy.span-030",
+      "copy.button-031"
+    ]
+  },
+  "blog-layout": {
+    "title": "سربرگ و متن‌های فهرست وبلاگ",
+    "group": "blog",
+    "document": "blog-layout",
+    "fields": [
+      "copy",
+      "attrs",
+      "seo"
+    ]
+  },
+  "travel-layout": {
+    "title": "صفحه پویشگرد و تنظیمات سئو",
+    "group": "blog",
+    "document": "travel-layout",
+    "fields": [
+      "copy",
+      "attrs",
+      "seo"
+    ]
+  },
+  "article-layout": {
+    "title": "قالب نمایش مقالات و برگه‌ها",
+    "group": "blog",
+    "document": "article-layout",
+    "fields": [
+      "copy",
+      "attrs"
+    ]
+  },
+  "settings-email": {
+    "title": "ایمیل دریافت درخواست‌ها",
+    "group": "settings",
+    "document": "settings",
+    "fields": [
+      "email"
+    ]
+  },
+  "settings-bank": {
+    "title": "اطلاعات حساب و قالب خدمات",
+    "group": "settings",
+    "document": "service-layout",
+    "fields": [
+      "bankFields",
+      "copy",
+      "attrs"
+    ]
+  },
+  "settings-request-form": {
+    "title": "فرم رسید و پیش‌فاکتور",
+    "group": "settings",
+    "document": "request-form",
+    "fields": [
+      "copy",
+      "attrs",
+      "formTitles"
+    ]
+  },
+  "settings-login": {
+    "title": "پنجره ورود همکاران",
+    "group": "settings",
+    "document": "homepage",
+    "fields": [
+      "attrs.field-014",
+      "copy.button-089",
+      "copy.h2-090",
+      "copy.p-091",
+      "copy.label-092",
+      "copy.label-093"
+    ]
+  },
+  "seo-homepage": {
+    "title": "سئوی صفحه اصلی",
+    "group": "seo",
+    "document": "homepage",
+    "fields": [
+      "seo"
+    ]
+  },
+  "seo-about": {
+    "title": "سئوی درباره ما",
+    "group": "seo",
+    "document": "about",
+    "fields": [
+      "seo"
+    ]
+  },
+  "seo-contact": {
+    "title": "سئوی تماس با ما",
+    "group": "seo",
+    "document": "contact",
+    "fields": [
+      "seo"
+    ]
+  },
+  "seo-booking": {
+    "title": "سئوی رزرو سفر",
+    "group": "seo",
+    "document": "booking",
+    "fields": [
+      "seo"
+    ]
+  }
+}
