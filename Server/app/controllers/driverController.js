@@ -980,11 +980,11 @@ exports.getDrivers = async (req, res) => {
     const conditions = [];
 
     let query = `
-      SELECT dp.id, u.first_name, u.last_name, u.phone
+      SELECT dp.id, dp.user_id, u.first_name, u.last_name, u.phone
       FROM driver_profiles dp
       LEFT JOIN users u ON dp.user_id = u.id
     `;
-    let countQuery = `SELECT COUNT(*) FROM driver_profiles dp`;
+    let countQuery = `SELECT COUNT(*) FROM driver_profiles dp LEFT JOIN users u ON dp.user_id = u.id`;
 
     if (search) {
       params.push(`%${search}%`);

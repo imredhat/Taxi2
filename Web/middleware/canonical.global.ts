@@ -1,5 +1,7 @@
+import { abortNavigation, createError, defineNuxtRouteMiddleware, navigateTo } from '#imports'
+
 export default defineNuxtRouteMiddleware(async to => {
-  if (import.meta.server || /^\/(?:admin|driver|passenger|support)(?:\/|$)/.test(to.path)) return
+  if (import.meta.server || /^\/(?:login|panel|admin|driver|passenger|support)(?:\/|$)/.test(to.path)) return
   const { routes } = await $fetch<{ routes: { path: string; aliases: string[]; pagination?: { basePath: string; page: number } }[] }>('/cms-api/routes')
   let path: string
   try { path = decodeURIComponent(to.path) } catch { return abortNavigation() }

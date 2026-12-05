@@ -52,6 +52,10 @@ const uploadRoutes = require('./routes/upload');
 const pricingRoutes = require('./routes/pricing');
 const adminDashboardRoutes = require('./routes/adminDashboard');
 app.use('/api/admin/modules', require('./routes/adminModules'));
+app.use('/api/admin/reports', require('./routes/adminReports'));
+app.use('/api/admin/driver-finance', require('./routes/driverFinanceRequests').admin);
+app.use('/api/admin/manual-trip', require('./routes/manualDispatch'));
+app.use('/api/manual-payment', require('./routes/manualPaymentLink').router);
 app.use('/', authRoutes);  // login is public
 app.use('/', otpRoutes);   // OTP is public (send + verify)
 

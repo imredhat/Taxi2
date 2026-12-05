@@ -25,6 +25,7 @@ router.use(verifyToken, handler(async (req, res, next) => {
 }));
 
 const {registerDevice,removeDevice}=require('../controllers/passengerController');
+router.use('/finance-requests',require('./driverFinanceRequests').driver);
 router.post('/devices',handler(registerDevice));
 router.delete('/devices/:id',handler(removeDevice));
 

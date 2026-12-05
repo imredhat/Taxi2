@@ -1,9 +1,20 @@
+import { readFileSync } from 'node:fs'
+import { parseEnv } from 'node:util'
+
+function localPassengerMapKey() {
+  if (process.env.NODE_ENV !== 'development') return ''
+  try {
+    return parseEnv(readFileSync(new URL('../AppUser/.env', import.meta.url), 'utf8')).EXPO_PUBLIC_NESHAN_MAP_KEY || ''
+  } catch { return '' }
+}
+
 export default defineNuxtConfig({
   runtimeConfig: {
     paymentApiOrigin: 'http://127.0.0.1:3001',
     cmsApiBase: process.env.NUXT_CMS_API_BASE || 'http://localhost:8080',
     seoIndexable: process.env.NUXT_SEO_INDEXABLE === 'true',
     public: {
+      neshanMapKey: process.env.NUXT_PUBLIC_NESHAN_MAP_KEY || localPassengerMapKey(),
       siteUrl: process.env.NUXT_PUBLIC_SITE_URL || 'https://pooyeshtak30.ir',
       weatherApiKey: process.env.NUXT_PUBLIC_WEATHER_API_KEY || ''
     }

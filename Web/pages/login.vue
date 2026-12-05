@@ -14,11 +14,10 @@
   </main>
 </template>
 <script setup>
-import { readAdminSession, saveAdminSession } from '~/utils/adminSession'
+import { saveAdminSession } from '~/utils/adminSession'
 definePageMeta({ layout: false })
 useHead({ title: 'پویش تاکسی | ورود مدیر', link: [{ rel: 'stylesheet', href: '/assets/fonts/estedad/fontface.css' }] })
 const username=ref(''),password=ref(''),loading=ref(false),error=ref('')
-onMounted(()=>{if(readAdminSession())navigateTo('/panel/dashboard',{replace:true})})
 async function login(){
  if(loading.value)return
  loading.value=true;error.value=''

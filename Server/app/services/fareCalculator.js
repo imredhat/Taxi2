@@ -23,7 +23,7 @@ const round=(numerator,denominator)=>(numerator+denominator/2n)/denominator;
 function multiplier(value){const v=Number(value);if(!Number.isFinite(v)||v<=0||v>100)fail(503,'ضریب قیمت‌گذاری معتبر نیست.');return BigInt(Math.round(v*100));}
 function calculate(fare,rules,context){
  const warnings=[],breakdown=[];const line=(type,label,amount,rule)=>breakdown.push({type,label,amount:amount.toString(),...(rule?{rule_id:rule.id}: {})});
- const intercity=rules.intercity.filter(r=>r.car_class===fare.car_class&&city(r.origin_city)===city(context.origin_city)&&city(r.destination_city)===city(context.destination_city)).sort((a,b)=>String(b.updated_at).localeCompare(String(a.updated_at)))[0];
+ const intercity=rules.intercity.filter(r=>r.car_class===fare.car_class&&city(context.origin_city)&&city(context.destination_city)&&city(r.origin_city)===city(context.origin_city)&&city(r.destination_city)===city(context.destination_city)).sort((a,b)=>String(b.updated_at).localeCompare(String(a.updated_at)))[0];
  const selected=intercity||fare;
  let total=rate(selected.base_fare);line('base',intercity?'نرخ پایه بین‌شهری':'نرخ پایه',total,selected);
  const distance=round(rate(selected.per_km_rate)*BigInt(Math.round(context.meters)),1000n);total+=distance;line('distance','هزینه مسافت',distance,selected);

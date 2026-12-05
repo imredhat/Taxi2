@@ -37,6 +37,12 @@ export interface DriverFinance {
  items:{id:string;ride_id:string;driver_share:string;created_at:string}[];
  transactions:{id:string;ride_id:string|null;type:string;amount:string;description_fa:string;created_at:string}[];
 }
+export interface DriverFinanceRequests {
+ bank:{bank_name:string|null;shaba:string|null;card:string|null};
+ change:{shaba:string;card:string;status:string;reason:string|null}|null;
+ withdrawals:{id:string;amount:string;status:string;rejection_reason:string|null;transfer_reference:string|null;created_at:string}[];
+ available:string;
+}
 async function request<T>(path:string, method='GET', data?:unknown):Promise<T> {
  const token=await storage.getItem('auth_token');
  if(!token) throw new Error('دوباره با حساب راننده وارد شوید.');
@@ -60,6 +66,9 @@ export const driverApi={
  markMessagesRead:(id:string,ids:string[])=>request<{updated:number}>(`/trips/${encodeURIComponent(id)}/messages/read`,'POST',{ids}),
  sendMessage:(id:string,message:string)=>request<{message:TripMessage}>(`/trips/${encodeURIComponent(id)}/messages`,'POST',{message}),
  finance:()=>request<DriverFinance>('/finance'),
+ financeRequests:()=>request<DriverFinanceRequests>('/finance-requests'),
+ changeBank:(shaba:string,card:string)=>request('/finance-requests/bank-change','POST',{shaba,card}),
+ withdraw:(amount:string)=>request('/finance-requests/withdrawal','POST',{amount}),
  reviews:(page:number)=>request<{tags:{tag:string;count:number}[];comments:{id:string;score:number;comment:string;created_at:string}[];has_more:boolean}>(`/reviews?page=${page}`),
  offers:(p:Coordinates)=>request<{vehicle_id:string;items:Offer[];blocked?:boolean}>(`/offers?lat=${p.lat}&lng=${p.lng}`),
  stopTimes:(id:string,p:Coordinates)=>request<{minutes:(number|null)[];meters?:(number|null)[]}>(`/offers/${id}/stop-times?lat=${p.lat}&lng=${p.lng}`),

@@ -49,7 +49,7 @@ exports.getPassengerLocations = async (req, res) => {
 // ─── RIDES (لیست سفرها) ───────────────────────────────
 exports.getRides = async (req, res) => {
   try {
-    const { status, search, page = 1, limit = 20 } = req.query;
+    const { status, search, current, page = 1, limit = 20 } = req.query;
     const offset = (page - 1) * limit;
     const params = [];
     const conditions = [];
@@ -65,16 +65,55 @@ exports.getRides = async (req, res) => {
       LEFT JOIN users u1 ON r.passenger_id = u1.id
       LEFT JOIN driver_profiles dp ON r.driver_id = dp.id
       LEFT JOIN users u2 ON dp.user_id = u2.id
+      LEFT JOIN ride_requests q ON q.id = r.request_id
     `;
 
     let countQuery = `
-      SELECT COUNT(*)
+      SELECT COUNT(*) AS count,
+        COUNT(*) FILTER (WHERE r.status='completed')::int AS completed,
+        COUNT(*) FILTER (WHERE r.status='cancelled')::int AS cancelled,
+        COUNT(*) FILTER (WHERE r.status IN ('accepted','arriving','arrived','in_progress'))::int AS active,
+        COUNT(*) FILTER (WHERE r.payment_status='completed')::int AS paid
       FROM rides r
       LEFT JOIN users u1 ON r.passenger_id = u1.id
       LEFT JOIN driver_profiles dp ON r.driver_id = dp.id
       LEFT JOIN users u2 ON dp.user_id = u2.id
+      LEFT JOIN ride_requests q ON q.id = r.request_id
     `;
 
+    if (current === 'true') {
+      conditions.push("r.status IN ('accepted','arriving','arrived','in_progress')");
+    }
+    for (const [key,column] of [['passengerId','r.passenger_id'],['driverId','r.driver_id']]) {
+      const value=req.query[key];
+      if(value===undefined||value==='')continue;
+      if(!require('../middleware/passenger').uuid(value))return res.status(400).json({error:'شناسه مسافر یا راننده معتبر نیست.'});
+      params.push(value);
+      conditions.push(`${column}=$${params.length}`);
+    }
+    const reportText = { origin: 'r.pickup_address', destination: 'r.dropoff_address', passengerName: "concat_ws(' ',u1.first_name,u1.last_name)", passengerPhone: 'u1.phone', driver: "concat_ws(' ',u2.first_name,u2.last_name,u2.phone)" };
+    for (const [key, column] of Object.entries(reportText)) {
+      const value = req.query[key];
+      if (value === undefined || value === '') continue;
+      if (typeof value !== 'string' || value.length > 200) return res.status(400).json({error:'فیلتر جستجو معتبر نیست.'});
+      params.push(value.trim());
+      conditions.push(`strpos(lower(${column}),lower($${params.length})) > 0`);
+    }
+    for (const [key, column, end] of [
+      ['createdFrom','COALESCE(q.created_at,r.created_at)',false], ['createdTo','COALESCE(q.created_at,r.created_at)',true],
+      ['rideFrom','COALESCE(r.started_at,q.scheduled_at,r.created_at)',false], ['rideTo','COALESCE(r.started_at,q.scheduled_at,r.created_at)',true],
+    ]) {
+      const value = req.query[key];
+      if (value === undefined || value === '') continue;
+      if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || !Number.isFinite(Date.parse(value)) || new Date(value).toISOString().slice(0,10)!==value) return res.status(400).json({error:'تاریخ فیلتر معتبر نیست.'});
+      params.push(value);
+      conditions.push(`${column} ${end?' < ':' >= '} (($${params.length}::date ${end?'+ 1':''})::timestamp AT TIME ZONE 'Asia/Tehran')`);
+    }
+    if (req.query.payment) {
+      if (!['pending','processing','completed','failed','refunded'].includes(req.query.payment)) return res.status(400).json({error:'وضعیت پرداخت معتبر نیست.'});
+      params.push(req.query.payment);
+      conditions.push(`r.payment_status=$${params.length}`);
+    }
     if (status) {
       params.push(status);
       conditions.push(`r.status = $${params.length}`);
@@ -101,7 +140,8 @@ exports.getRides = async (req, res) => {
       pool.query(countQuery, params.slice(0, -2))
     ]);
 
-    res.json({ rides: result.rows, total: parseInt(countResult.rows[0].count), page: parseInt(page), limit: parseInt(limit) });
+    const {count, ...summary}=countResult.rows[0];
+    res.json({ rides: result.rows, total: parseInt(count), summary, page: parseInt(page), limit: parseInt(limit) });
   } catch (err) {
     console.error('Get rides error:', err);
     res.status(500).json({ error: 'Server error' });

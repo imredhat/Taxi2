@@ -394,7 +394,7 @@ function validate(body) {
   return null;
 }
 exports.validate = validate;
-exports.createReservation = async (req, res) => {
+const createReservation = async (req, res, manual = null) => {
   if (req.user?.role !== 'passenger' || !uuid(req.user?.userId)) return res.status(403).json({ error: 'ثبت رزرو فقط برای حساب مسافر امکان‌پذیر است.' });
   const body = req.body || {};
   const error = validate(body);
@@ -410,36 +410,56 @@ exports.createReservation = async (req, res) => {
     const result = await transaction(async client => {
       await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',[`${req.user.userId}:${body.clientReference}`]);
       const existing=await client.query('SELECT id,status,scheduled_at,created_at,booking_details FROM ride_requests WHERE passenger_id=$1 AND client_reference=$2',[req.user.userId,body.clientReference]);
-      if(existing.rowCount){const previous=existing.rows[0],stored=previous.booking_details;const same=Object.keys(details).every(key=>JSON.stringify(stored?.[key])===JSON.stringify(details[key]))&&(stored?.notes||'')===notes;if(!same||new Date(previous.scheduled_at).getTime()!==Date.parse(body.scheduledAt))fail(409,'این شناسه قبلاً با اطلاعات دیگری ثبت شده است؛ درخواست جدیدی بسازید.');const {booking_details,...reservation}=previous;return{reservation,reused:true};}
+      if(existing.rowCount){
+        const previous=existing.rows[0],stored=previous.booking_details;
+        const same=Object.keys(details).every(key=>JSON.stringify(stored?.[key])===JSON.stringify(details[key]))&&(stored?.notes||'')===notes;
+        if(!same||new Date(previous.scheduled_at).getTime()!==Date.parse(body.scheduledAt)||(stored?.manualDispatch?.payment||null)!==(manual?.mode||null))fail(409,'این شناسه قبلاً با اطلاعات دیگری ثبت شده است؛ درخواست جدیدی بسازید.');
+        if(manual?.mode==='receipt'){
+          const {rowCount}=await client.query("SELECT 1 FROM payment_gateway_transactions WHERE request_id=$1 AND gateway='manual_transfer' AND purpose='deposit' AND reference_id=$2 AND amount=$3",[previous.id,manual.receipt.code,manual.receipt.amount]);
+          if(!rowCount)fail(409,'برای این رزرو فیش دیگری قبلاً ثبت شده است.');
+        }
+        const {booking_details,...reservation}=previous;
+        return {reservation,reused:true};
+      }
       if(!uuid(body.quoteId))fail(400,'ابتدا قیمت سفر را در صفحه انتخاب ناوگان دریافت کنید.');
       const quote=await require('../services/fareQuotes').loadQuote(client,req.user.userId,body);
       const fare = await client.query("SELECT id,car_class FROM base_fares WHERE id=$1 AND is_active=true AND ride_type IN ('intercity','normal')", [body.packageId]);
       if (!fare.rowCount) fail(400,'پکیج انتخابی فعال نیست؛ دوباره ناوگان را انتخاب کنید.');
       if(fare.rows[0].car_class!==quote.fare.car_class)fail(409,'کلاس ناوگان تغییر کرده است؛ قیمت را دوباره دریافت کنید.');
       if(notes)details.notes=notes;
+      if(manual)details.manualDispatch={operatorId:manual.operatorId,payment:manual.mode};
       if(quote.route.legs)details.routeLegs=quote.route.legs;
       details.vehicle = fare.rows[0].car_class;
       details.fare={amount:quote.fare.amount,currency:'IRR',breakdown:quote.fare.breakdown,warnings:quote.fare.warnings,quoteId:body.quoteId};
       const inserted = await client.query(`INSERT INTO ride_requests
         (passenger_id, car_class, pickup_location, pickup_address, pickup_city, pickup_province, dropoff_location, dropoff_address, dropoff_city, dropoff_province, passenger_count, scheduled_at, status, client_reference, booking_details, estimated_fare, distance_km, duration_minutes, route_polyline, surge_multiplier, notes, ride_type)
-        VALUES ($1, $2, ST_SetSRID(ST_MakePoint($3,$4),4326)::geography, $5, $6, $7, ST_SetSRID(ST_MakePoint($8,$9),4326)::geography, $10, $11, $12, $13, $14, 'awaiting_deposit', $15, $16::jsonb, $17, $18, $19, $20, $21, $22, $23)
+        VALUES ($1, $2, ST_SetSRID(ST_MakePoint($3,$4),4326)::geography, $5, $6, $7, ST_SetSRID(ST_MakePoint($8,$9),4326)::geography, $10, $11, $12, $13, $14, $24::ride_status, $15, $16::jsonb, $17, $18, $19, $20, $21, $22, $23)
         ON CONFLICT (passenger_id, client_reference) WHERE client_reference IS NOT NULL DO NOTHING
         RETURNING id,status,scheduled_at,created_at`,
-        [req.user.userId, fare.rows[0].car_class, first.lng, first.lat, first.address, pickupInfo.city, pickupInfo.province, last.lng, last.lat, last.address, dropoffInfo.city, dropoffInfo.province, body.personCount, body.scheduledAt, body.clientReference, JSON.stringify(details), quote.fare.amount, quote.route.meters/1000, Math.ceil(quote.route.seconds/60), quote.polyline, quote.fare.breakdown.find(line=>line.type==='surge')?.multiplier||'1', notes||null, quote.route.ride_type]);
+        [req.user.userId, fare.rows[0].car_class, first.lng, first.lat, first.address, pickupInfo.city, pickupInfo.province, last.lng, last.lat, last.address, dropoffInfo.city, dropoffInfo.province, body.personCount, body.scheduledAt, body.clientReference, JSON.stringify(details), quote.fare.amount, quote.route.meters/1000, Math.ceil(quote.route.seconds/60), quote.polyline, quote.fare.breakdown.find(line=>line.type==='surge')?.multiplier||'1', notes||null, quote.route.ride_type, manual?.mode==='direct'||manual?.mode==='receipt'?'pending':'awaiting_deposit']);
       if (!inserted.rowCount) {
         const old = await client.query('SELECT id,status,scheduled_at,created_at FROM ride_requests WHERE passenger_id=$1 AND client_reference=$2 AND booking_details=$3::jsonb AND scheduled_at=$4::timestamptz',[req.user.userId,body.clientReference,JSON.stringify(details),body.scheduledAt]);
         if(!old.rowCount)fail(409,'این شناسه قبلاً با اطلاعات دیگری ثبت شده است؛ درخواست جدیدی بسازید.');
         return {reservation:old.rows[0],reused:true};
+      }
+      if(manual?.mode==='receipt'){
+        const deposit=require('../services/driverRideSettlement').companyPortion(quote.fare.amount).toString();
+        if(manual.receipt.amount!==deposit)fail(400,'مبلغ فیش باید برابر پیش‌پرداخت استعلام باشد.');
+        const {rows:[payment]}=await client.query("INSERT INTO payment_gateway_transactions(user_id,request_id,gateway,amount,status,purpose,paid_at,reference_id) VALUES($1,$2,'manual_transfer',$3,'completed','deposit',$4,$5) RETURNING id",[req.user.userId,inserted.rows[0].id,deposit,manual.receipt.paidAt,manual.receipt.code]);
+        await client.query('INSERT INTO manual_payment_receipts(payment_id,operator_id,tracking_code,paid_at,receipt_mime,receipt) VALUES($1,$2,$3,$4,$5,$6)',[payment.id,manual.operatorId,manual.receipt.code,manual.receipt.paidAt,manual.receipt.mime,manual.receipt.bytes]);
       }
       return {reservation:inserted.rows[0],reused:false};
     });
     res.status(result.reused?200:201).json({reservation:result.reservation});
   } catch (err) {
     if(err.status)return res.status(err.status).json({error:err.message});
+    if(err.code==='23505')return res.status(409).json({error:'این شماره پیگیری قبلاً ثبت شده است.'});
     console.error('Create passenger reservation error:', err.code);
     res.status(500).json({ error: 'ثبت رزرو انجام نشد؛ لطفاً دوباره تلاش کنید.' });
   }
 };
+exports.createReservation = (req,res) => createReservation(req,res);
+exports.createManualDispatch = (req,res,manual) => createReservation({user:{role:'passenger',userId:req.body.passengerId},body:req.body},res,{...manual,operatorId:req.user.userId});
 
 exports.getPackages = async (req, res) => {
   if (req.user?.role !== 'passenger') return res.status(403).json({error:'این مسیر مخصوص مسافران است.'});

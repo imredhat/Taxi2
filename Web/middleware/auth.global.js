@@ -1,4 +1,5 @@
 import { ADMIN_SESSION_COOKIE, adminTokenClaims, readAdminSession } from '~/utils/adminSession'
+import { defineNuxtRouteMiddleware, navigateTo, useCookie, useRuntimeConfig } from '#imports'
 
 export default defineNuxtRouteMiddleware(async (to) => {
   if (!/^\/panel(?:\/|$)/.test(to.path)) return

@@ -25,6 +25,7 @@ const groups=[
     [
       "support-tickets|تیکت‌های پشتیبانی|subject:موضوع,status:وضعیت,priority:اولویت,category:دسته,user_id:کاربر,ride_id:سفر",
       "ratings|امتیازدهی‌ها|target:طرف سفر,score:امتیاز,comment:نظر,tags:برچسب‌ها,rater_id:ثبت‌کننده,ratee_id:دریافت‌کننده,ride_id:سفر",
+      "customer-reviews|نظرات مشتریان|score:امتیاز,comment:نظر,tags:برچسب‌ها,created_at:تاریخ@date,ride_id:سفر",
       "feedback-questions|سوالات بازخورد|question:پرسش!,question_fa:پرسش فارسی!,category:دسته!,is_active:فعال@bool!,sort_order:ترتیب@int!",
       "feedback-responses|پاسخ‌های بازخورد|question_id:پرسش,user_id:کاربر,comment:نظر,ride_id:سفر"
     ]
@@ -59,7 +60,7 @@ const groups=[
 ];
 const modules=new Map(groups.flatMap(([group,entries])=>entries.map(entry=>{
  const [key,title,raw]=entry.split('|');
- const table=key==='payment-gateway'?'payment_gateway_transactions':key.replaceAll('-','_');
+ const table=key==='payment-gateway'?'payment_gateway_transactions':key==='customer-reviews'?'ratings':key.replaceAll('-','_');
  const date=key==='company-drivers'?'joined_at':'created_at';
  const fields=raw.split(',').map(item=>{
   const editable=item.endsWith('!');
@@ -67,7 +68,8 @@ const modules=new Map(groups.flatMap(([group,entries])=>entries.map(entry=>{
   const [label,type='text']=labelAndType.split('@');
   return {name,label,type,editable};
  });
- return [key,{group,title,table,date,fields}];
+ const reviews=key==='customer-reviews'?" AND target='driver' AND NULLIF(btrim(comment),'') IS NOT NULL":'';
+ return [key,{group,title,table,date,fields,reviews}];
 })));
 router.use(verifyToken,verifyAdmin,verifyStaff,(req,res,next)=>{res.set('Cache-Control','private, no-store');next();});
 function spec(req){
@@ -80,7 +82,7 @@ router.get('/:module',handler(async(req,res)=>{
  const m=spec(req), page=Number(req.query.page??1), search=req.query.q??'';
  if(!Number.isInteger(page)||page<1||page>10000||typeof search!=='string'||search.length>120)fail(400,'فیلتر معتبر نیست.');
  const fields=m.fields.slice(0,6).map(f=>f.name).join(',');
- const filter="WHERE ($1='' OR strpos(lower(concat_ws(' ', "+fields+")),lower($1))>0)";
+ const filter="WHERE ($1='' OR strpos(lower(concat_ws(' ', "+fields+")),lower($1))>0)"+m.reviews;
  const [list,count]=await Promise.all([
   pool.query(`SELECT ${columns(m)} FROM ${m.table} ${filter} ORDER BY ${m.date} DESC NULLS LAST,id LIMIT 20 OFFSET $2`,[search,(page-1)*20]),
   pool.query(`SELECT count(*)::int AS total FROM ${m.table} ${filter}`,[search]),
@@ -90,10 +92,68 @@ router.get('/:module',handler(async(req,res)=>{
 router.get('/:module/:id',handler(async(req,res)=>{
  const m=spec(req);
  if(!uuid(req.params.id))fail(400,'شناسه معتبر نیست.');
- const result=await pool.query(`SELECT ${columns(m)} FROM ${m.table} WHERE id=$1`,[req.params.id]);
- if(!result.rowCount)fail(404,'رکورد پیدا نشد.');
- const messages=req.params.module==='support-tickets'?(await pool.query('SELECT sender_id,message,created_at FROM support_ticket_messages WHERE ticket_id=$1 ORDER BY created_at DESC,id DESC LIMIT 100',[req.params.id])).rows.reverse():undefined;
- res.json({item:result.rows[0],messages});
+ let item;
+ if(req.params.module==='support-tickets'){
+   const result=await pool.query(`
+     SELECT st.*,
+       u_p.first_name AS passenger_first_name, u_p.last_name AS passenger_last_name, u_p.phone AS passenger_phone,
+       u_d.first_name AS driver_first_name, u_d.last_name AS driver_last_name, u_d.phone AS driver_phone,
+       r.pickup_address, r.dropoff_address, r.started_at, r.completed_at, r.created_at AS ride_created_at,
+       v.license_plate, cm.name_fa AS car_model, cb.name_fa AS car_brand
+     FROM support_tickets st
+     LEFT JOIN users u_p ON u_p.id = st.user_id
+     LEFT JOIN rides r ON r.id = st.ride_id
+     LEFT JOIN driver_profiles dp ON dp.id = r.driver_id
+     LEFT JOIN users u_d ON u_d.id = dp.user_id
+     LEFT JOIN vehicles v ON v.id = r.vehicle_id
+     LEFT JOIN car_models cm ON cm.id = v.model_id
+     LEFT JOIN car_brands cb ON cb.id = cm.brand_id
+     WHERE st.id=$1`,[req.params.id]);
+   if(!result.rowCount)fail(404,'رکورد پیدا نشد.');
+   item=result.rows[0];
+ }else if(req.params.module==='customer-reviews'){
+   const result=await pool.query(`
+     SELECT rt.*,
+       u_p.first_name AS passenger_first_name, u_p.last_name AS passenger_last_name, u_p.phone AS passenger_phone, u_p.avatar_url AS passenger_avatar,
+       u_d.first_name AS driver_first_name, u_d.last_name AS driver_last_name, u_d.phone AS driver_phone,
+       r.pickup_address, r.dropoff_address, r.started_at, r.completed_at, r.created_at AS ride_created_at,
+       v.license_plate, cm.name_fa AS car_model, cb.name_fa AS car_brand
+     FROM ratings rt
+     LEFT JOIN users u_p ON u_p.id = rt.rater_id
+     LEFT JOIN rides r ON r.id = rt.ride_id
+     LEFT JOIN driver_profiles dp ON dp.id = r.driver_id
+     LEFT JOIN users u_d ON u_d.id = dp.user_id
+     LEFT JOIN vehicles v ON v.id = r.vehicle_id
+     LEFT JOIN car_models cm ON cm.id = v.model_id
+     LEFT JOIN car_brands cb ON cb.id = cm.brand_id
+     WHERE rt.id=$1 AND rt.target='driver'`,[req.params.id]);
+   if(!result.rowCount)fail(404,'رکورد پیدا نشد.');
+   item=result.rows[0];
+ }else if(req.params.module==='ratings'){
+   const result=await pool.query(`
+     SELECT rt.*,
+       u_r.first_name AS rater_first_name, u_r.last_name AS rater_last_name, u_r.phone AS rater_phone, u_r.avatar_url AS rater_avatar,
+       u_e.first_name AS ratee_first_name, u_e.last_name AS ratee_last_name, u_e.phone AS ratee_phone,
+       r.pickup_address, r.dropoff_address, r.started_at, r.completed_at, r.created_at AS ride_created_at,
+       v.license_plate, cm.name_fa AS car_model, cb.name_fa AS car_brand
+     FROM ratings rt
+     LEFT JOIN users u_r ON u_r.id = rt.rater_id
+     LEFT JOIN users u_e ON u_e.id = rt.ratee_id
+     LEFT JOIN rides r ON r.id = rt.ride_id
+     LEFT JOIN driver_profiles dp ON dp.id = r.driver_id
+     LEFT JOIN vehicles v ON v.id = r.vehicle_id
+     LEFT JOIN car_models cm ON cm.id = v.model_id
+     LEFT JOIN car_brands cb ON cb.id = cm.brand_id
+     WHERE rt.id=$1`,[req.params.id]);
+   if(!result.rowCount)fail(404,'رکورد پیدا نشد.');
+   item=result.rows[0];
+ }else{
+   const result=await pool.query(`SELECT ${columns(m)} FROM ${m.table} WHERE id=$1${m.reviews}`,[req.params.id]);
+   if(!result.rowCount)fail(404,'رکورد پیدا نشد.');
+   item=result.rows[0];
+ }
+ const messages=req.params.module==='support-tickets'?(await pool.query('SELECT sender_id,message,created_at FROM support_ticket_messages WHERE ticket_id=$1 ORDER BY created_at ASC,id ASC LIMIT 100',[req.params.id])).rows:undefined;
+ res.json({item,messages});
 }));
 async function save(req,res){
  const m=spec(req), fields=m.fields.filter(f=>f.editable);

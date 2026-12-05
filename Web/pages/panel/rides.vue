@@ -3,15 +3,15 @@
             <div class="row mb-3">
               <div class="col-12">
                 <div class="d-flex justify-content-between align-items-center">
-                  <div><h4 class="f-w-600 text-dark">لیست سفرها</h4><p class="text-secondary mb-0">مدیریت تمام سفرهای سیستم</p></div>
+                  <div><h4 class="f-w-600 text-dark">{{ reportMode ? 'گزارش کلی سفرها' : currentOnly ? 'سفرهای جاری' : 'لیست سفرها' }}</h4><p class="text-secondary mb-0">{{ reportMode ? 'جست‌وجو در سوابق سفرهای ثبت‌شده' : currentOnly ? 'سفرهای پذیرفته‌شده تا پایان مسیر' : 'مدیریت تمام سفرهای سیستم' }}</p></div>
                   <div>
-                    <button class="btn btn-success" @click="showAdd=!showAdd"><i class="ti ti-plus me-1"></i>افزودن سفر جدید</button>
+                    <button v-if="!reportMode" class="btn btn-success" @click="showAdd=!showAdd"><i class="ti ti-plus me-1"></i>افزودن سفر جدید</button>
                     <span class="badge bg-primary f-s-14 ms-2">کل: {{ total }}</span>
                   </div>
                 </div>
               </div>
             </div>
-            <div v-if="showAdd" class="row mb-3">
+            <div v-if="showAdd && !reportMode" class="row mb-3">
               <div class="col-12">
                 <div class="card">
                   <div class="card-body">
@@ -43,14 +43,42 @@
                 </div>
               </div>
             </div>
+            <form v-if="reportMode" class="card p-3 mb-3" @submit.prevent="fetchData(1)">
+              <p class="text-secondary">تاریخ ثبت درخواست جایگزین تاریخ تماس است؛ تماس تلفنی جداگانه ثبت نمی‌شود.</p>
+              <div class="row g-3">
+                <AdminReportPersonSelect v-model="reportFilters.passengerId" kind="passenger" class="col-sm-6" />
+                <AdminReportPersonSelect v-model="reportFilters.driverId" kind="driver" class="col-sm-6" />
+                <div v-for="[key,label] in reportDates" :key="key" class="col-sm-6 col-xl-3">
+                  <div>{{ label }}</div>
+                  <PersianDatePicker v-model="reportFilters[key]" :placeholder="label" />
+                </div>
+                <label v-for="[key,label,type] in reportFields" :key="key" class="col-sm-6 col-xl-3">
+                  {{ label }}
+                  <input v-model="reportFilters[key]" :type="type" autocomplete="off" class="form-control" />
+                </label>
+                <label class="col-sm-6 col-xl-3">وضعیت پرداخت
+                  <select v-model="reportFilters.payment" class="form-select">
+                    <option value="">همه</option><option value="pending">در انتظار</option><option value="processing">در حال پردازش</option><option value="completed">پرداخت شده</option><option value="failed">ناموفق</option><option value="refunded">مسترد شده</option>
+                  </select>
+                </label>
+              </div>
+              <button class="btn btn-primary align-self-start mt-3" :disabled="loading">اعمال فیلترها</button>
+            </form>
+            <div v-if="reportMode && reportSummary && !reportError" class="report-kpis mb-3">
+              <div v-for="[label,count] in [['کل سفرها',total],['تکمیل‌شده',reportSummary.completed],['لغوشده',reportSummary.cancelled],['در جریان',reportSummary.active],['پرداخت‌شده',reportSummary.paid]]" :key="label" class="report-kpi">
+                <span>{{ label }}</span><strong>{{ Number(count).toLocaleString('fa-IR') }}</strong>
+                <meter :aria-label="label" :max="Math.max(total,1)" :value="count" />
+              </div>
+            </div>
+            <p v-if="reportError" role="alert" class="alert alert-danger">{{ reportError }}</p>
             <div class="row mb-3">
               <div class="col-md-4"><input v-model="searchQuery" autocomplete="off" class="form-control" placeholder="جستجوی مسافر، راننده، آدرس..." type="search" @input="debounceSearch" /></div>
               <div class="col-md-3">
-                <select v-model="statusFilter" class="form-select" @change="fetchData(1)">
+                <select v-model="statusFilter" class="form-select" aria-label="وضعیت سفر" @change="fetchData(1)">
                   <option value="">همه وضعیتها</option>
-                  <option value="pending">در انتظار</option><option value="searching">در جستجو</option><option value="accepted">پذیرفته</option>
+                  <option v-if="!currentOnly" value="pending">در انتظار</option><option v-if="!currentOnly" value="searching">در جستجو</option><option value="accepted">پذیرفته</option>
                   <option value="arriving">در حرکت</option><option value="arrived">رسیده</option><option value="in_progress">در انجام</option>
-                  <option value="completed">تکمیل</option><option value="cancelled">لغو</option>
+                  <option v-if="!currentOnly" value="completed">تکمیل</option><option v-if="!currentOnly" value="cancelled">لغو</option>
                 </select>
               </div>
             </div>
@@ -89,8 +117,20 @@
 import { vehicleClassOptions } from '~/utils/vehicleClasses'
 const { apiFetch } = useApi()
 import { ref, computed, onMounted } from 'vue'
+import PersianDatePicker from '~/components/common/PersianDatePicker.vue'
+import AdminReportPersonSelect from '~/components/admin/ReportPersonSelect.vue'
 
-definePageMeta({ layout: 'admin' })
+definePageMeta({ layout: 'admin', alias: ['/panel/current-rides', '/panel/reports/rides'], key: route => route.path })
+const panelRoute = useRoute()
+const currentOnly = computed(() => panelRoute.path.replace(/\/$/, '') === '/panel/current-rides')
+const reportMode = computed(() => panelRoute.path.replace(/\/$/, '') === '/panel/reports/rides')
+const reportFilters = ref({})
+const reportSummary = ref(null), reportError = ref('')
+const reportDates = [['createdFrom','ثبت درخواست از'],['createdTo','ثبت درخواست تا'],['rideFrom','تاریخ سفر از'],['rideTo','تاریخ سفر تا']]
+const reportFields = [
+  ['passengerName','نام مسافر','text'], ['passengerPhone','شماره مسافر','tel'],
+  ['origin','بخشی از مبدأ','text'], ['destination','بخشی از مقصد','text']
+]
 useHead({
   title: 'پویش تاکسی | لیست سفرها',
   meta: [{ name: 'description', content: 'مدیریت سفرها' }]
@@ -112,14 +152,18 @@ function statusBadge(s) { return {pending:'bg-warning',searching:'bg-info',accep
 function debounceSearch() { clearTimeout(searchTimeout); searchTimeout = setTimeout(()=>fetchData(1),500) }
 
 async function fetchData(page=1) {
-  if(page<1) return; loading.value=true
+  if(page<1) return; loading.value=true; reportError.value=''
   try {
     const p = new URLSearchParams({page,limit:20})
+    if(currentOnly.value) p.append('current','true')
+    if(reportMode.value) for(const [key,value] of Object.entries(reportFilters.value)) if(value?.trim()) p.set(key,value.trim())
     if(statusFilter.value) p.append('status',statusFilter.value)
     if(searchQuery.value) p.append('search',searchQuery.value)
     const res = await apiFetch(`/api/rides?${p}`); const data = await res.json()
+    if(!res.ok) throw new Error(data.error || 'دریافت گزارش انجام نشد.')
+    reportSummary.value=data.summary||null
     items.value=data.rides||[]; total.value=data.total||0; currentPage.value=data.page||1; totalPages.value=Math.ceil(data.total/20)
-  } catch(e){console.error(e)} finally{loading.value=false}
+  } catch(e){reportError.value=e.message} finally{loading.value=false}
 }
 
 // Add‑form state
@@ -154,3 +198,7 @@ async function createRide() {
 
 onMounted(()=>fetchData(1))
 </script>
+
+<style scoped>
+.report-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9.5rem),1fr));gap:.6rem}.report-kpi{padding:.8rem;background:#edf6f1;color:#153a30;border-radius:.65rem}.report-kpi strong,.report-kpi meter{display:block}.report-kpi strong{font-size:1.3rem}.report-kpi meter{width:100%;accent-color:#08755d}
+</style>

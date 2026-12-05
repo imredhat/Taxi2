@@ -21,6 +21,19 @@
           </a>
         </li>
 
+        <li>
+          <a href="#reports-menu" data-bs-toggle="collapse" aria-expanded="false" @click="toggleMenu('reports-menu')">
+            <i class="ti ti-chart-bar"></i> گزارشات
+          </a>
+          <ul id="reports-menu" :class="{ collapse: true, show: openMenus.has('reports-menu') }">
+            <li><a :class="{ active: isActive('/panel/reports/rides') }" @click="linkClick('/panel/reports/rides')" href="/panel/reports/rides">گزارش کلی سفرها</a></li>
+            <li><a :class="{ active: isActive('/panel/reports/monthly') }" @click="linkClick('/panel/reports/monthly')" href="/panel/reports/monthly">گزارش مالی ماهانه</a></li>
+            <li><a href="/panel/reports/performance">داشبورد مدیریتی</a></li>
+            <li><a href="/panel/reports/driver">کارکرد رانندگان</a></li>
+            <li><a href="/panel/reports/top-driver">رانندهٔ برتر</a></li>
+          </ul>
+        </li>
+
         <!-- مدیریت سفرها -->
         <li>
           <a :class="{ 'active': isActive('/panel/dashboard') }" @click="toggleMenu('rides-menu')" href="#rides-menu" aria-expanded="false" data-bs-toggle="collapse">
@@ -29,6 +42,8 @@
           </a>
           <ul :class="{ 'show': openMenus.has('rides-menu'), 'collapse': true }" id="rides-menu">
             <li><a :class="{ 'active': isActive('/panel/rides') }" @click="linkClick('/panel/rides')" href="/panel/rides">لیست سفرها</a></li>
+            <li><a :class="{ 'active': isActive('/panel/current-rides') }" @click="linkClick('/panel/current-rides')" href="/panel/current-rides">سفرهای جاری</a></li>
+            <li><a :class="{ 'active': isActive('/panel/manual-trip') }" @click="linkClick('/panel/manual-trip')" href="/panel/manual-trip">استعلام و ثبت دستی سفر</a></li>
             <li><a :class="{ 'active': isActive('/panel/ride-requests') }" @click="linkClick('/panel/ride-requests')" href="/panel/ride-requests">درخواست‌های سفر</a></li>
             <li><a :class="{ 'active': isActive('/panel/ride-locations') }" @click="linkClick('/panel/ride-locations')" href="/panel/ride-locations">موقعیت‌های سفر</a></li>
             <li><a :class="{ 'active': isActive('/panel/ride-stops') }" @click="linkClick('/panel/ride-stops')" href="/panel/ride-stops">توقف‌های سفر</a></li>
@@ -45,6 +60,8 @@
           </a>
           <ul :class="{ 'show': openMenus.has('drivers-menu'), 'collapse': true }" id="drivers-menu">
             <li><a :class="{ 'active': isActive('/panel/driver/profiles') }" @click="linkClick('/panel/driver/profiles')" href="/panel/driver/profiles"> رانندگان</a></li>
+            <li><a href="/panel/driver/finance-requests">درخواست برداشت</a></li>
+            <li><a href="/panel/driver/bank-changes">تغییر حساب</a></li>
             <li><a :class="{ 'active': isActive('/panel/driver/documents') }" @click="linkClick('/panel/driver/documents')" href="/panel/driver/documents">مدارک رانندگان</a></li>
             <li><a :class="{ 'active': isActive('/panel/driver/locations') }" @click="linkClick('/panel/driver/locations')" href="/panel/driver/locations">موقعیت رانندگان</a></li>
             <li><a :class="{ 'active': isActive('/panel/driver/schedules') }" @click="linkClick('/panel/driver/schedules')" href="/panel/driver/schedules">رانندگان در سفر</a></li>
@@ -76,6 +93,7 @@
           <ul :class="{ 'show': openMenus.has('finance-menu'), 'collapse': true }" id="finance-menu">
             <li><a :class="{ 'active': isActive('/panel/wallets') }" @click="linkClick('/panel/wallets')" href="/panel/wallets">کیف پول‌ها</a></li>
             <li><a :class="{ 'active': isActive('/panel/transactions') }" @click="linkClick('/panel/transactions')" href="/panel/transactions">تراکنش‌ها</a></li>
+            <li><a href="/panel/finance-detail">گزارش ریز تراکنش‌ها</a></li>
             <li><a :class="{ 'active': isActive('/panel/withdrawals') }" @click="linkClick('/panel/withdrawals')" href="/panel/withdrawals">برداشت‌ها</a></li>
             <li><a :class="{ 'active': isActive('/panel/payment-gateway') }" @click="linkClick('/panel/payment-gateway')" href="/panel/payment-gateway">درگاه پرداخت</a></li>
             <li><a :class="{ 'active': isActive('/panel/revenue-shares') }" @click="linkClick('/panel/revenue-shares')" href="/panel/revenue-shares">سهم درآمد</a></li>
@@ -118,7 +136,8 @@
           </a>
           <ul :class="{ 'show': openMenus.has('support-menu'), 'collapse': true }" id="support-menu">
             <li><a :class="{ 'active': isActive('/panel/support-tickets') }" @click="linkClick('/panel/support-tickets')" href="/panel/support-tickets">تیکت‌های پشتیبانی</a></li>
-            <li><a :class="{ 'active': isActive('/panel/ratings') }" @click="linkClick('/panel/ratings')" href="/panel/ratings">امتیازدهی‌ها</a></li>
+            <li><a :class="{ 'active': isActive('/panel/ratings') }" @click="linkClick('/panel/ratings')" href="/panel/ratings">همه امتیازها</a></li>
+            <li><a href="/panel/customer-reviews">نظرات مشتریان</a></li>
             <li><a :class="{ 'active': isActive('/panel/feedback-questions') }" @click="linkClick('/panel/feedback-questions')" href="/panel/feedback-questions">سوالات بازخورد</a></li>
             <li><a :class="{ 'active': isActive('/panel/feedback-responses') }" @click="linkClick('/panel/feedback-responses')" href="/panel/feedback-responses">پاسخ‌های بازخورد</a></li>
           </ul>

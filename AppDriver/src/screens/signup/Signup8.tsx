@@ -79,7 +79,7 @@ export default function SignupStep8Screen({ route, navigation }: any) {
 
     // Bank fields
     if (data.bank_card_number) fd.append('bank_card_number', data.bank_card_number);
-    if (data.iban) fd.append('iban', data.iban);
+    if (data.iban) fd.append('bank_account_number', data.iban);
     if (data.bank_account_holder) fd.append('bank_account_holder', data.bank_account_holder);
 
     // Car fields
